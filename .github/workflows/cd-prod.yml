@@ -64,7 +64,7 @@ jobs:
         id: release-note
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-2.5-flash
+          GEMINI_MODEL: gemini-3.5-flash
         run: |
           export GEMINI_SYSTEM="You are a technical release manager for a Databricks data platform. Write a concise release note in Markdown for engineers and business stakeholders: what changed, why it matters in business terms, operational notes. Under 250 words."
           export GEMINI_PROMPT="Release: ${{ github.ref_name }}
@@ -88,5 +88,5 @@ jobs:
           ${{ steps.release-note.outputs.note }}
 
           ---
-          *Release note by Gemini 2.5 Flash · ${{ github.sha }}*
+          *Release note by Gemini 3.5 Flash · ${{ github.sha }}*
           EOF

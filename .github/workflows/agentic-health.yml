@@ -82,7 +82,7 @@ jobs:
         id: brief
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-2.5-flash
+          GEMINI_MODEL: gemini-3.5-flash
         run: |
           export GEMINI_SYSTEM="You are a data platform health monitor for a Nordic fashion retailer. Produce a concise morning briefing in Markdown for engineering and business leads: overall status (HEALTHY/DEGRADED), top business metrics, data quality status, one actionable recommendation. Under 300 words."
           export GEMINI_PROMPT="Date: ${{ github.event.schedule || 'manual run' }}
@@ -111,5 +111,5 @@ jobs:
           ${{ steps.brief.outputs.response }}
 
           ---
-          *Agentic brief · GitHub Models (gpt-4o-mini) · ${{ github.run_id }}*
+          *Agentic brief · Gemini 3.5 Flash · ${{ github.run_id }}*
           EOF

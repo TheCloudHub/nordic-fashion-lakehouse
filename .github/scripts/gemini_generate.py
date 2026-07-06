@@ -8,7 +8,7 @@ in place of GitHub Models (avoids org-level Models entitlement).
 
 Env vars:
   GEMINI_API_KEY  (required)  - Google AI Studio API key
-  GEMINI_MODEL    (optional)  - default: gemini-2.5-flash
+  GEMINI_MODEL    (optional)  - default: gemini-3.5-flash
 
 Usage:
   GEMINI_SYSTEM="You are ..." GEMINI_PROMPT="Analyse ..." python3 gemini_generate.py
@@ -27,7 +27,7 @@ import sys
 import urllib.request
 import urllib.error
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 ENDPOINT = (
     f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"

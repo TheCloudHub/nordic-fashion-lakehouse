@@ -72,7 +72,7 @@ jobs:
         id: ai-review
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-2.5-flash
+          GEMINI_MODEL: gemini-3.5-flash
         run: |
           # Concatenate changed files + the review rubric into one prompt
           PROMPT_FILE=$(mktemp)
@@ -101,7 +101,7 @@ jobs:
           script: |
             const body = `## Agentic Notebook Review\n\n` +
               `${ process.env.AI_REVIEW }\n\n` +
-              `*Review by Gemini 2.5 Flash against ` +
+              `*Review by Gemini 3.5 Flash against ` +
               `[.github/prompts/notebook-review.prompt.md](.github/prompts/notebook-review.prompt.md)*`;
             await github.rest.issues.createComment({
               owner: context.repo.owner,
