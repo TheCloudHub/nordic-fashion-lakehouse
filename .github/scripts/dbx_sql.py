@@ -73,9 +73,14 @@ def main() -> int:
             print(json.dumps({"status": "query_failed", "detail": resp.get("status", {})}))
             return 0
 
-        cols = [c["name"] for c in resp["manifest"]["schema"]["columns"]]
+        # DDL / statements with no result set have no manifest columns
+        schema = resp.get("manifest", {}).get("schema", {})
+        cols = [c["name"] for c in schema.get("columns", [])]
         rows = resp.get("result", {}).get("data_array", []) or []
-        print(json.dumps([dict(zip(cols, row)) for row in rows]))
+        if not cols:
+            print(json.dumps({"status": "ok"}))
+        else:
+            print(json.dumps([dict(zip(cols, row)) for row in rows]))
     except urllib.error.HTTPError as e:
         print(json.dumps({"status": "unavailable", "error": f"HTTP {e.code}"}))
     except Exception as e:  # noqa: BLE001
