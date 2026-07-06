@@ -32,8 +32,8 @@ targets:
     default: true
     workspace:
       host: https://dbc-953076a5-d853.cloud.databricks.com
-    variables:
-      catalog: nordic_fashion_dev
+    # Trial workspace: use the same catalog for dev and prod.
+    # In a real multi-env setup this would be nordic_fashion_dev.
 
   prod:
     mode: production
