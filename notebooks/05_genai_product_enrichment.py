@@ -16,7 +16,18 @@
 
 # COMMAND ----------
 
-spark.sql("USE CATALOG nordic_fashion")
+# Target catalog/schema are injected by the job (base_parameters) so the same
+# notebook works for dev (nordic_fashion) and prod (nordic_fashion_prod). Defaults
+# keep it runnable interactively.
+dbutils.widgets.text("catalog", "nordic_fashion")
+dbutils.widgets.text("target_schema", "nordic_fashion")
+CATALOG = dbutils.widgets.get("catalog")
+SCHEMA = dbutils.widgets.get("target_schema")
+SILVER_PRODUCTS = f"{CATALOG}.{SCHEMA}.silver_products"
+GOLD_ENRICHED = f"{CATALOG}.{SCHEMA}.gold_dim_product_enriched"
+print(f"Enriching {SILVER_PRODUCTS} -> {GOLD_ENRICHED}")
+
+spark.sql(f"USE CATALOG {CATALOG}")
 
 # COMMAND ----------
 
@@ -35,21 +46,21 @@ spark.sql("USE CATALOG nordic_fashion")
 ai_query_ok = False
 try:
     spark.sql(
-        """
-        CREATE OR REPLACE TABLE nordic_fashion.gold_dim_product_enriched AS
+        f"""
+        CREATE OR REPLACE TABLE {GOLD_ENRICHED} AS
         SELECT
           p.*,
           ai_query(
             'databricks-meta-llama-3-3-70b-instruct',
             CONCAT(
               'Extract fashion attributes as JSON with keys ',
-              '{fit, care, occasion, style_keywords[], marketing_blurb}. ',
+              '{{fit, care, occasion, style_keywords[], marketing_blurb}}. ',
               'Product: ', p.style_name, '. Category: ', p.category,
               '. Material: ', p.material, '. Description: ', p.description
             ),
             responseFormat => 'STRUCT<attributes:STRUCT<fit:STRING, care:STRING, occasion:STRING, style_keywords:ARRAY<STRING>, marketing_blurb:STRING>>'
           ) AS ai_attributes
-        FROM nordic_fashion.silver_products p
+        FROM {SILVER_PRODUCTS} p
         """
     )
     ai_query_ok = True
@@ -104,12 +115,12 @@ def enrich(style_name, category, material, description):
     return (fit, care, occasion, list(dict.fromkeys(kws)), blurb)
 
 
-enriched = (spark.table("nordic_fashion.silver_products")
+enriched = (spark.table(SILVER_PRODUCTS)
     .withColumn("ai_attributes",
                 enrich("style_name", "category", "material", "description")))
 
 if not ai_query_ok:
-    enriched.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable("nordic_fashion.gold_dim_product_enriched")
+    enriched.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(GOLD_ENRICHED)
     display(enriched.select("product_id", "style_name", "ai_attributes").limit(10))
 else:
     print("Path A already produced gold_dim_product_enriched; skipping deterministic fallback.")

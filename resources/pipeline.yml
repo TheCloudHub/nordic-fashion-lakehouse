@@ -6,7 +6,7 @@ resources:
     medallion_pipeline:
       name: nordic-fashion-medallion
       catalog: ${var.catalog}
-      schema: ${var.catalog}   # DLT writes bronze_/silver_/gold_ prefixed tables here
+      schema: ${var.pipeline_schema}   # DLT writes bronze_/silver_/gold_ prefixed tables here (per-target)
       serverless: true
       photon: true
       continuous: false        # triggered; flip to true for streaming SLAs

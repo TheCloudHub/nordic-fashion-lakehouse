@@ -17,6 +17,9 @@ variables:
   catalog:
     description: Unity Catalog to deploy into
     default: nordic_fashion
+  pipeline_schema:
+    description: Schema the medallion pipeline publishes into (isolates dev vs prod)
+    default: nordic_fashion
   notifications_email:
     description: Where job failure alerts go
     default: rajankit749@gmail.com
@@ -42,3 +45,6 @@ targets:
       root_path: /Shared/.bundle/${bundle.name}/${bundle.target}
     variables:
       catalog: nordic_fashion
+      # Isolate prod into its own schema so it never collides with dev in the
+      # single trial workspace (dev publishes into nordic_fashion.nordic_fashion).
+      pipeline_schema: nordic_fashion_prod

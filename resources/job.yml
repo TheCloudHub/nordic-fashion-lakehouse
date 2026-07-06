@@ -29,6 +29,9 @@ resources:
             - task_key: run_medallion
           notebook_task:
             notebook_path: ../notebooks/05_genai_product_enrichment.py
+            base_parameters:
+              catalog: ${var.catalog}
+              target_schema: ${var.pipeline_schema}
 
       queue:
         enabled: true
