@@ -36,45 +36,33 @@ jobs:
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
         run: |
-          KPI=$(databricks sql execute \
-            --warehouse-id "${{ secrets.DATABRICKS_WAREHOUSE_ID }}" \
-            --statement "
-              SELECT
-                'channel_performance' AS mart,
-                channel,
-                orders,
-                revenue,
-                revenue_share_pct,
-                avg_order_value
-              FROM nordic_fashion.gold.mart_channel_performance
-              UNION ALL
-              SELECT 'customer_ltv', segment, customers, total_revenue, avg_clv, avg_order_value
-              FROM nordic_fashion.gold.mart_customer_ltv
-              ORDER BY mart, revenue DESC NULLS LAST
-            " \
-            --output JSON 2>/dev/null || echo '{"status": "workspace_unavailable"}')
+          export DBX_SQL="
+            SELECT 'channel_performance' AS mart, channel AS dim,
+                   orders, revenue, revenue_share_pct, avg_order_value
+            FROM nordic_fashion.gold.mart_channel_performance
+            UNION ALL
+            SELECT 'customer_ltv', segment, customers, total_revenue, avg_clv, avg_order_value
+            FROM nordic_fashion.gold.mart_customer_ltv"
+          KPI=$(python3 .github/scripts/dbx_sql.py)
           echo "kpis=$KPI" >> $GITHUB_OUTPUT
+          echo "$KPI"
 
       - name: Query DQ health
         id: dq-health
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
         run: |
-          DQ=$(databricks sql execute \
-            --warehouse-id "${{ secrets.DATABRICKS_WAREHOUSE_ID }}" \
-            --statement "
-              SELECT
-                COUNT(*) AS clean,
-                0        AS quarantined
-              FROM nordic_fashion.silver.sales
-              UNION ALL
-              SELECT 0, COUNT(*)
-              FROM nordic_fashion.silver.sales_quarantine
-            " \
-            --output JSON 2>/dev/null || echo '{"status": "unavailable"}')
+          export DBX_SQL="
+            SELECT 'clean' AS metric, COUNT(*) AS rows FROM nordic_fashion.silver.sales
+            UNION ALL
+            SELECT 'quarantined', COUNT(*) FROM nordic_fashion.silver.sales_quarantine"
+          DQ=$(python3 .github/scripts/dbx_sql.py)
           echo "dq=$DQ" >> $GITHUB_OUTPUT
+          echo "$DQ"
 
       # ── Agentic analysis ──────────────────────────────────────────────────
       - name: AI health brief (Gemini)

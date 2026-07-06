@@ -48,23 +48,15 @@ jobs:
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
         run: |
-          # Pull clean/quarantine row counts and expectation results
-          METRICS=$(databricks sql execute \
-            --warehouse-id "${{ secrets.DATABRICKS_WAREHOUSE_ID }}" \
-            --statement "
-              SELECT
-                'sales'         AS table_name,
-                COUNT(*)        AS clean_rows,
-                0               AS quarantined_rows
-              FROM nordic_fashion.silver.sales
-              UNION ALL
-              SELECT
-                'sales_quarantine',
-                0,
-                COUNT(*)
-              FROM nordic_fashion.silver.sales_quarantine" \
-            --output JSON 2>/dev/null || echo '{"error": "warehouse unavailable"}')
+          export DBX_SQL="
+            SELECT 'sales' AS table_name, COUNT(*) AS clean_rows, 0 AS quarantined_rows
+            FROM nordic_fashion.silver.sales
+            UNION ALL
+            SELECT 'sales_quarantine', 0, COUNT(*)
+            FROM nordic_fashion.silver.sales_quarantine"
+          METRICS=$(python3 .github/scripts/dbx_sql.py)
           echo "metrics=$METRICS" >> $GITHUB_OUTPUT
           echo "$METRICS"
 
