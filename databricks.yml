@@ -1,0 +1,44 @@
+# Databricks Asset Bundle (DAB) — Infrastructure-as-Code for the whole lakehouse.
+#
+# One command deploys the notebooks, the Lakeflow pipeline, and a scheduled Workflow
+# job to a Databricks workspace. This is the production/DevOps story an SA should lead
+# with: environments, CI/CD, and reproducible deployments, not clicking in the UI.
+#
+#   databricks bundle validate            # check the config
+#   databricks bundle deploy -t dev       # deploy to the dev target
+#   databricks bundle run medallion_job -t dev
+#
+# Docs: https://docs.databricks.com/dev-tools/bundles/
+
+bundle:
+  name: nordic-fashion-lakehouse
+
+variables:
+  catalog:
+    description: Unity Catalog to deploy into
+    default: nordic_fashion
+  notifications_email:
+    description: Where job failure alerts go
+    default: rajankit749@gmail.com
+
+include:
+  - resources/*.yml
+
+# Per-environment targets. Prod uses production mode (paused schedules off, no name
+# prefixing) and a service principal in a real setup.
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-953076a5-d853.cloud.databricks.com
+    variables:
+      catalog: nordic_fashion_dev
+
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-953076a5-d853.cloud.databricks.com
+      root_path: /Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: nordic_fashion

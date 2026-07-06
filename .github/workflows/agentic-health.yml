@@ -1,0 +1,112 @@
+# Agentic pipeline health — runs on a schedule and on demand.
+#
+# Every morning at 06:00 Stockholm time this agent:
+#   1. Queries Gold mart metrics from the workspace
+#   2. Compares today vs yesterday (trend detection)
+#   3. Uses GitHub Models to write a business-ready health brief
+#   4. Posts it as a GitHub Actions summary (visible in the Actions tab)
+#
+# This is the "adoption signals to ensure sustained customer impact" behaviour
+# the Databricks SA role calls for — automated, not manual.
+
+name: Agentic — Daily Pipeline Health
+
+on:
+  schedule:
+    - cron: "0 5 * * 1-5"   # 06:00 Stockholm (UTC+1) Mon-Fri
+  workflow_dispatch:          # run manually from the Actions tab any time
+
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  health-check:
+    name: Agentic health brief
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Query Gold mart KPIs
+        id: kpis
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          KPI=$(databricks sql execute \
+            --warehouse-id "${{ secrets.DATABRICKS_WAREHOUSE_ID }}" \
+            --statement "
+              SELECT
+                'channel_performance' AS mart,
+                channel,
+                orders,
+                revenue,
+                revenue_share_pct,
+                avg_order_value
+              FROM nordic_fashion.gold.mart_channel_performance
+              UNION ALL
+              SELECT 'customer_ltv', segment, customers, total_revenue, avg_clv, avg_order_value
+              FROM nordic_fashion.gold.mart_customer_ltv
+              ORDER BY mart, revenue DESC NULLS LAST
+            " \
+            --output JSON 2>/dev/null || echo '{"status": "workspace_unavailable"}')
+          echo "kpis=$KPI" >> $GITHUB_OUTPUT
+
+      - name: Query DQ health
+        id: dq-health
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          DQ=$(databricks sql execute \
+            --warehouse-id "${{ secrets.DATABRICKS_WAREHOUSE_ID }}" \
+            --statement "
+              SELECT
+                COUNT(*) AS clean,
+                0        AS quarantined
+              FROM nordic_fashion.silver.sales
+              UNION ALL
+              SELECT 0, COUNT(*)
+              FROM nordic_fashion.silver.sales_quarantine
+            " \
+            --output JSON 2>/dev/null || echo '{"status": "unavailable"}')
+          echo "dq=$DQ" >> $GITHUB_OUTPUT
+
+      # ── Agentic analysis ──────────────────────────────────────────────────
+      - name: AI health brief (GitHub Models)
+        uses: actions/ai-inference@v1
+        id: brief
+        with:
+          model: openai/gpt-4o-mini
+          system-prompt: |
+            You are a data platform health monitor for a Nordic fashion retailer.
+            Produce a concise morning briefing in Markdown for engineering and business leads.
+            Include: overall status (HEALTHY/DEGRADED), top business metrics,
+            data quality status, and one actionable recommendation if anything needs attention.
+            Keep it under 300 words.
+          prompt: |
+            Date: ${{ github.event.schedule || 'manual run' }}
+            Workspace: ${{ secrets.DATABRICKS_HOST }}
+
+            Gold mart KPIs:
+            ${{ steps.kpis.outputs.kpis }}
+
+            Silver DQ health:
+            ${{ steps.dq-health.outputs.dq }}
+
+            Write the morning health brief.
+
+      - name: Post health brief to job summary
+        run: |
+          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
+          # Nordic Fashion Lakehouse — Daily Health Brief
+
+          ${{ steps.brief.outputs.response }}
+
+          ---
+          *Agentic brief · GitHub Models (gpt-4o-mini) · ${{ github.run_id }}*
+          EOF

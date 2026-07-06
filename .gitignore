@@ -1,0 +1,13 @@
+# Generated / local artefacts — never commit these
+landing/
+lakehouse/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.databricks/
+metastore_db/
+derby.log
+spark-warehouse/
+.DS_Store

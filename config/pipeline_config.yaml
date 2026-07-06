@@ -1,0 +1,40 @@
+# Single source of truth for the pipeline.
+# Local runs read the `local` block; Databricks runs read the `databricks` block.
+
+project:
+  name: nordic_fashion
+  owner: ankit.raj
+  currency: SEK
+
+# Unity Catalog target (Databricks)
+databricks:
+  catalog: nordic_fashion
+  bronze_schema: bronze
+  silver_schema: silver
+  gold_schema: gold
+  landing_volume: /Volumes/nordic_fashion/bronze/landing
+
+# Local filesystem target (laptop demo)
+local:
+  landing_dir: ./landing
+  lakehouse_dir: ./lakehouse   # Delta tables written here as <layer>_<table>
+
+# Deterministic synthetic-data generation
+data_generation:
+  seed: 42
+  n_customers: 2000
+  n_products: 500
+  n_stores: 25
+  n_transactions: 50000
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"
+  # inject a controlled amount of dirtiness so the Silver DQ layer has work to do
+  dirty_fraction: 0.05
+
+# Data-quality expectations enforced in Silver / Lakeflow
+quality:
+  # rows failing a "drop" rule go to quarantine; rows failing a "warn" rule pass but are counted
+  sales_amount_min: 0.0
+  sales_amount_max: 50000.0
+  valid_channels: ["store", "web", "app"]
+  max_quantity: 50

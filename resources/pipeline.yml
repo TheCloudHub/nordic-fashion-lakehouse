@@ -1,0 +1,17 @@
+# Lakeflow (Delta Live Tables) pipeline resource for the Asset Bundle.
+# Points the declarative pipeline at the target catalog; serverless compute.
+
+resources:
+  pipelines:
+    medallion_pipeline:
+      name: nordic-fashion-medallion
+      catalog: ${var.catalog}
+      schema: ${var.catalog}   # DLT writes bronze_/silver_/gold_ prefixed tables here
+      serverless: true
+      photon: true
+      continuous: false        # triggered; flip to true for streaming SLAs
+      libraries:
+        - notebook:
+            path: ../dlt/lakeflow_pipeline.py
+      configuration:
+        pipeline.landing_path: /Volumes/${var.catalog}/bronze/landing

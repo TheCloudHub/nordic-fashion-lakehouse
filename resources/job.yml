@@ -1,0 +1,37 @@
+# Workflow (Job) resource — orchestrates the end-to-end medallion run on a schedule.
+#
+# Flow: setup UC  ->  Lakeflow pipeline (Bronze->Silver->Gold)  ->  GenAI enrichment.
+# The imperative notebooks (01-03) are the alternative to the pipeline task; here we
+# use the declarative pipeline as the core and add governance + AI as bracketing tasks.
+
+resources:
+  jobs:
+    medallion_job:
+      name: nordic-fashion-medallion-job
+      email_notifications:
+        on_failure:
+          - ${var.notifications_email}
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"   # daily at 05:00
+        timezone_id: Europe/Stockholm
+        pause_status: PAUSED                     # unpause in prod
+      tasks:
+        - task_key: setup_governance
+          notebook_task:
+            notebook_path: ../notebooks/00_setup_unity_catalog.sql
+            warehouse_id: ${var.catalog}         # placeholder; set a SQL warehouse id
+
+        - task_key: run_medallion
+          depends_on:
+            - task_key: setup_governance
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion_pipeline.id}
+
+        - task_key: genai_enrichment
+          depends_on:
+            - task_key: run_medallion
+          notebook_task:
+            notebook_path: ../notebooks/05_genai_product_enrichment.py
+
+      queue:
+        enabled: true

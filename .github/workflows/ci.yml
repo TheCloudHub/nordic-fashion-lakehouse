@@ -1,0 +1,101 @@
+# CI — Agentic pull request validation.
+#
+# Steps:
+#   1. Smoke-test the data generator (pure Python, no Spark cost)
+#   2. Validate the Asset Bundle config against the workspace
+#   3. AI code review — GitHub Models reads changed notebooks against
+#      .github/prompts/notebook-review.prompt.md and posts findings as a
+#      PR step summary. No human reviewer needed for routine checks.
+
+name: CI — Agentic Validate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write    # allow the agent to post PR comments
+  models: read            # GitHub Models access
+
+jobs:
+  validate:
+    name: Bundle validate + data gen check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # full history so we can diff changed files
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python deps (data generator only)
+        run: pip install pyyaml faker
+
+      - name: Run data generator (smoke test)
+        run: python data/generate_synthetic_data.py
+
+      - name: Verify landing files created
+        run: |
+          test -f landing/sales/sales_01.csv      || (echo "sales missing"    && exit 1)
+          test -f landing/customers/customers.csv || (echo "customers missing" && exit 1)
+          test -f landing/products/products.json  || (echo "products missing"  && exit 1)
+          echo "Landing files OK"
+          wc -l landing/sales/*.csv
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Validate Asset Bundle (dev target)
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle validate -t dev
+
+      # ── Agentic notebook review ──────────────────────────────────────────
+      - name: Collect changed notebooks and pipeline files
+        id: changed
+        run: |
+          FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD \
+            | grep -E '\.(py|sql)$' \
+            | grep -E '^(notebooks|dlt)/' || true)
+          echo "files=$FILES" >> $GITHUB_OUTPUT
+          echo "Changed files: $FILES"
+
+      - name: AI notebook review (GitHub Models)
+        if: steps.changed.outputs.files != ''
+        uses: actions/ai-inference@v1
+        id: ai-review
+        with:
+          model: openai/gpt-4o-mini
+          system-prompt: |
+            You are a senior Databricks solutions architect reviewing code for a Nordic
+            fashion retailer lakehouse. Follow the rules in the review prompt exactly.
+            Be concise. Output only valid Markdown.
+          prompt: |
+            ${{ format(fromJSON(steps.changed.outputs.files), '\n---\n') }}
+
+            Review each changed file against these rules:
+            ${{ github.workspace }}/.github/prompts/notebook-review.prompt.md
+
+      - name: Post AI review as PR comment
+        if: steps.changed.outputs.files != '' && steps.ai-review.outputs.response != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = `## Agentic Notebook Review\n\n` +
+              `${ process.env.AI_REVIEW }\n\n` +
+              `*Review powered by GitHub Models (gpt-4o-mini) against ` +
+              `[.github/prompts/notebook-review.prompt.md](.github/prompts/notebook-review.prompt.md)*`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+        env:
+          AI_REVIEW: ${{ steps.ai-review.outputs.response }}

@@ -1,0 +1,90 @@
+# CD Prod — Agentic prod deploy on a version tag (e.g. v1.0.0).
+#
+# Steps:
+#   1. Manual approval gate via the "prod" GitHub environment
+#   2. Deploy bundle to prod and run the medallion job
+#   3. AI release note — agent summarises what changed (diff vs prev tag)
+#      and what business impact to expect, posted to job summary
+#
+# Requires manual approval via the "prod" GitHub environment (configure in repo Settings).
+
+name: CD — Agentic Deploy Prod
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  deploy-prod:
+    name: Deploy to prod + AI release note
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Deploy bundle to prod
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle deploy -t prod
+
+      - name: Run medallion job (prod) — wait for completion
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle run medallion_job -t prod
+
+      # ── Agentic release note ─────────────────────────────────────────────
+      - name: Get diff from previous tag
+        id: diff
+        run: |
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREV" ]; then
+            CHANGES=$(git diff "$PREV"...HEAD --stat -- notebooks/ dlt/ config/ sql/)
+          else
+            CHANGES="Initial release — full project."
+          fi
+          echo "changes<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGES"     >> $GITHUB_OUTPUT
+          echo "EOF"          >> $GITHUB_OUTPUT
+
+      - name: AI release note (GitHub Models)
+        uses: actions/ai-inference@v1
+        id: release-note
+        with:
+          model: openai/gpt-4o-mini
+          system-prompt: |
+            You are a technical release manager for a Databricks data platform.
+            Write a concise release note in Markdown for both engineers and business stakeholders.
+            Include: what changed, why it matters in business terms, and any operational notes.
+            Keep it under 250 words.
+          prompt: |
+            Release: ${{ github.ref_name }}
+            Workspace: ${{ secrets.DATABRICKS_HOST }}
+
+            Files changed since last release:
+            ${{ steps.diff.outputs.changes }}
+
+            Write the release note.
+
+      - name: Post release note to job summary
+        run: |
+          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
+          # Release ${{ github.ref_name }} — Nordic Fashion Lakehouse
+
+          ${{ steps.release-note.outputs.response }}
+
+          ---
+          *Release note by GitHub Models (gpt-4o-mini) · ${{ github.sha }}*
+          EOF
