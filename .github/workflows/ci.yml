@@ -66,30 +66,42 @@ jobs:
           echo "files=$FILES" >> $GITHUB_OUTPUT
           echo "Changed files: $FILES"
 
-      - name: AI notebook review (GitHub Models)
+      - name: AI notebook review (Gemini)
         if: steps.changed.outputs.files != ''
-        uses: actions/ai-inference@v1
+        continue-on-error: true   # AI review is a value-add, not a merge gate
         id: ai-review
-        with:
-          model: openai/gpt-4o-mini
-          system-prompt: |
-            You are a senior Databricks solutions architect reviewing code for a Nordic
-            fashion retailer lakehouse. Follow the rules in the review prompt exactly.
-            Be concise. Output only valid Markdown.
-          prompt: |
-            ${{ format(fromJSON(steps.changed.outputs.files), '\n---\n') }}
-
-            Review each changed file against these rules:
-            ${{ github.workspace }}/.github/prompts/notebook-review.prompt.md
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: |
+          # Concatenate changed files + the review rubric into one prompt
+          PROMPT_FILE=$(mktemp)
+          echo "Review each changed file against the rules in this rubric:" >> "$PROMPT_FILE"
+          cat .github/prompts/notebook-review.prompt.md >> "$PROMPT_FILE"
+          echo -e "\n\n=== CHANGED FILES ===" >> "$PROMPT_FILE"
+          for f in ${{ steps.changed.outputs.files }}; do
+            echo -e "\n----- $f -----" >> "$PROMPT_FILE"
+            cat "$f" >> "$PROMPT_FILE"
+          done
+          export GEMINI_SYSTEM="You are a senior Databricks solutions architect reviewing code for a Nordic fashion retailer lakehouse. Follow the rubric exactly. Be concise. Output only valid Markdown."
+          export GEMINI_PROMPT="$(cat "$PROMPT_FILE")"
+          REVIEW=$(python3 .github/scripts/gemini_generate.py)
+          # Persist multi-line output for the next step
+          {
+            echo "review<<GEMINI_EOF"
+            echo "$REVIEW"
+            echo "GEMINI_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Post AI review as PR comment
-        if: steps.changed.outputs.files != '' && steps.ai-review.outputs.response != ''
+        if: steps.changed.outputs.files != '' && steps.ai-review.outputs.review != ''
+        continue-on-error: true
         uses: actions/github-script@v7
         with:
           script: |
             const body = `## Agentic Notebook Review\n\n` +
               `${ process.env.AI_REVIEW }\n\n` +
-              `*Review powered by GitHub Models (gpt-4o-mini) against ` +
+              `*Review by Gemini 2.5 Flash against ` +
               `[.github/prompts/notebook-review.prompt.md](.github/prompts/notebook-review.prompt.md)*`;
             await github.rest.issues.createComment({
               owner: context.repo.owner,
@@ -98,4 +110,4 @@ jobs:
               body
             });
         env:
-          AI_REVIEW: ${{ steps.ai-review.outputs.response }}
+          AI_REVIEW: ${{ steps.ai-review.outputs.review }}

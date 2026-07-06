@@ -59,32 +59,34 @@ jobs:
           echo "$CHANGES"     >> $GITHUB_OUTPUT
           echo "EOF"          >> $GITHUB_OUTPUT
 
-      - name: AI release note (GitHub Models)
-        uses: actions/ai-inference@v1
+      - name: AI release note (Gemini)
+        continue-on-error: true   # release note is a value-add, not a deploy gate
         id: release-note
-        with:
-          model: openai/gpt-4o-mini
-          system-prompt: |
-            You are a technical release manager for a Databricks data platform.
-            Write a concise release note in Markdown for both engineers and business stakeholders.
-            Include: what changed, why it matters in business terms, and any operational notes.
-            Keep it under 250 words.
-          prompt: |
-            Release: ${{ github.ref_name }}
-            Workspace: ${{ secrets.DATABRICKS_HOST }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: |
+          export GEMINI_SYSTEM="You are a technical release manager for a Databricks data platform. Write a concise release note in Markdown for engineers and business stakeholders: what changed, why it matters in business terms, operational notes. Under 250 words."
+          export GEMINI_PROMPT="Release: ${{ github.ref_name }}
 
-            Files changed since last release:
-            ${{ steps.diff.outputs.changes }}
+          Files changed since last release:
+          ${{ steps.diff.outputs.changes }}
 
-            Write the release note.
+          Write the release note."
+          NOTE=$(python3 .github/scripts/gemini_generate.py)
+          {
+            echo "note<<GEMINI_EOF"
+            echo "$NOTE"
+            echo "GEMINI_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Post release note to job summary
         run: |
           cat >> $GITHUB_STEP_SUMMARY << 'EOF'
           # Release ${{ github.ref_name }} — Nordic Fashion Lakehouse
 
-          ${{ steps.release-note.outputs.response }}
+          ${{ steps.release-note.outputs.note }}
 
           ---
-          *Release note by GitHub Models (gpt-4o-mini) · ${{ github.sha }}*
+          *Release note by Gemini 2.5 Flash · ${{ github.sha }}*
           EOF

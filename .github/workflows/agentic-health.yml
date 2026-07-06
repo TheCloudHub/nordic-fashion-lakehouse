@@ -77,26 +77,29 @@ jobs:
           echo "dq=$DQ" >> $GITHUB_OUTPUT
 
       # ── Agentic analysis ──────────────────────────────────────────────────
-      - name: AI health brief (GitHub Models)
-        uses: actions/ai-inference@v1
+      - name: AI health brief (Gemini)
+        continue-on-error: true   # brief is best-effort
         id: brief
-        with:
-          model: openai/gpt-4o-mini
-          system-prompt: |
-            You are a data platform health monitor for a Nordic fashion retailer.
-            Produce a concise morning briefing in Markdown for engineering and business leads.
-            Include: overall status (HEALTHY/DEGRADED), top business metrics,
-            data quality status, and one actionable recommendation if anything needs attention.
-            Keep it under 300 words.
-          prompt: |
-            Date: ${{ github.event.schedule || 'manual run' }}
-            Workspace: ${{ secrets.DATABRICKS_HOST }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: |
+          export GEMINI_SYSTEM="You are a data platform health monitor for a Nordic fashion retailer. Produce a concise morning briefing in Markdown for engineering and business leads: overall status (HEALTHY/DEGRADED), top business metrics, data quality status, one actionable recommendation. Under 300 words."
+          export GEMINI_PROMPT="Date: ${{ github.event.schedule || 'manual run' }}
 
-            Gold mart KPIs:
-            ${{ steps.kpis.outputs.kpis }}
+          Gold mart KPIs:
+          ${{ steps.kpis.outputs.kpis }}
 
-            Silver DQ health:
-            ${{ steps.dq-health.outputs.dq }}
+          Silver DQ health:
+          ${{ steps.dq-health.outputs.dq }}
+
+          Write the morning health brief."
+          BRIEF=$(python3 .github/scripts/gemini_generate.py)
+          {
+            echo "response<<GEMINI_EOF"
+            echo "$BRIEF"
+            echo "GEMINI_EOF"
+          } >> "$GITHUB_OUTPUT"
 
             Write the morning health brief.
 
