@@ -5,10 +5,9 @@
 > governance, a declarative Lakeflow (DLT) pipeline, and a GenAI product-enrichment
 > layer.
 >
-> Built as an interview artefact for the **Senior Solutions Architect (Nordics)** role
-> at Databricks. It is deliberately *runnable end-to-end on a laptop* (local PySpark +
-> Delta) so it can be demoed live, and it maps 1:1 to the equivalent Databricks
-> managed services.
+> It is deliberately *runnable end-to-end on a laptop* (local PySpark + Delta) so it
+> can be demoed without a cloud account, and it maps 1:1 to the equivalent Databricks
+> managed services for a real deployment.
 
 ---
 
@@ -27,7 +26,7 @@ business questions that don't get answered fast enough:
 
 The lakehouse unifies these into **governed Gold marts** the business can measure,
 plus a **GenAI enrichment** step that turns messy product text into structured,
-searchable attributes — the "move beyond PoC to measurable outcomes" bar the role asks for.
+searchable attributes.
 
 ---
 
@@ -85,11 +84,11 @@ flowchart TD
   `dim_date`, `fact_sales`) plus curated **business marts** consumed by BI/AI.
 
 ### Two ways it's built (deliberately)
-1. **Imperative notebooks** (`notebooks/`) — explicit control, great for teaching the
-   pattern and for the interview whiteboard.
+1. **Imperative notebooks** (`notebooks/`) — explicit, step-by-step control; useful for
+   understanding each transformation in the medallion.
 2. **Declarative Lakeflow / DLT** (`dlt/lakeflow_pipeline.py`) — the production-grade
-   way: expectations, auto-managed dependencies, incremental processing. This is what
-   you'd actually recommend to a customer.
+   way: expectations, auto-managed dependencies, incremental processing. This is the
+   recommended path for a real deployment.
 
 ---
 
@@ -98,7 +97,7 @@ flowchart TD
 ```
 dbx/
 ├── README.md                       # you are here
-├── INTERVIEW_PREP.md               # role-mapped talking points, likely Qs, demo script
+├── CONTRIBUTING.md                 # how to set up, run checks, and submit changes
 ├── TODO.md                         # portal + local setup checklist
 ├── requirements.txt
 ├── databricks.yml                  # Asset Bundle: one-command IaC deploy to the portal
@@ -177,13 +176,10 @@ flowchart LR
 
 ---
 
-## 6. What this demonstrates for the SA role
+## 6. What this project demonstrates
 
 - **Data Engineering + Warehousing depth**: medallion, SCD2, star schema, expectations.
-- **AI-Builder mindset**: GenAI enrichment integrated into the pipeline, not bolted on.
+- **AI integration**: GenAI enrichment built into the pipeline, not bolted on.
 - **Governance**: Unity Catalog catalog/schema/grants, PII tagging, lineage columns.
 - **Business outcomes**: every Gold mart ties to a named stakeholder question.
-- **Reusable patterns**: config-driven, two implementations, quarantine strategy —
-  exactly the "abstract learnings into reusable patterns" behaviour the role calls for.
-
-See `INTERVIEW_PREP.md` for how to talk through it.
+- **Reusable patterns**: config-driven, two implementations, quarantine strategy.

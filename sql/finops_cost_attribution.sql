@@ -1,6 +1,6 @@
 -- FinOps cost attribution — run in the Databricks SQL editor after the pipeline runs.
 -- Uses system.billing.usage (available on trial and paid tiers).
--- Screenshot the output for the interview — it's your "measurable outcomes" proof point.
+-- Use the output to track DBU spend and demonstrate measurable cost attribution.
 
 -- 1. Total DBU spend by SKU for this workspace today
 SELECT

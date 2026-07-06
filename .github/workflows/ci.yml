@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # CI — Pull Request validation (Databricks Asset Bundle)
 #
-# SA best practices:
+# Best practices:
 #   • CI validates and reviews only — it never deploys or runs jobs.
 #   • Fail fast: lint → compile → bundle validate (both targets).
 #   • Least-privilege GITHUB_TOKEN; concurrency cancels superseded PR runs.

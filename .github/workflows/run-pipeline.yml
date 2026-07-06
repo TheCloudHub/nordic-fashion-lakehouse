@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Run pipeline — on-demand execution of the medallion job (Bronze→Silver→Gold).
 #
-# SA best practices:
+# Best practices:
 #   • Running the pipeline is a deliberate operation, decoupled from deployment.
 #   • Choose the target (dev/prod) at dispatch time.
 #   • Waits for completion so the run status is the workflow status.

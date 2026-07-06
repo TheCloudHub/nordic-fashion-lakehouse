@@ -1,12 +1,12 @@
 # TODO — Get the Nordic Fashion Lakehouse running
 
-Two tracks. **Track A** = run it on the Databricks portal (what you'll show/talk to in
-the interview). **Track B** = run the local laptop demo. Do Track A first; it's the
-real story. Track B is a nice "I can run it anywhere" flex if your env is set up.
+Two tracks. **Track A** = run it on the Databricks portal (the full managed-service
+experience). **Track B** = run the local laptop demo. Do Track A first; it's the
+real story. Track B is a handy "runs anywhere" option once your env is set up.
 
 ---
 
-## Track A — Databricks portal (recommended for the interview)
+## Track A — Databricks portal (recommended)
 
 Use **Databricks Free Edition** (https://www.databricks.com/learn/free-edition) — it has
 Unity Catalog, SQL, notebooks, and Lakeflow. No cloud account or card needed.
@@ -28,14 +28,14 @@ Unity Catalog, SQL, notebooks, and Lakeflow. No cloud account or card needed.
 - [ ] **A7. Run the GenAI layer** `05_genai_product_enrichment.py`.
       Path A (`ai_query`) needs a Foundation Model endpoint; if unavailable, run Path B
       (the deterministic UDF fallback) — same output shape.
-- [ ] **A8. (Optional but impressive) Create a Lakeflow pipeline** from
-      `dlt/lakeflow_pipeline.py`, target catalog `nordic_fashion`. Run it and screenshot
+- [ ] **A8. (Optional) Create a Lakeflow pipeline** from
+      `dlt/lakeflow_pipeline.py`, target catalog `nordic_fashion`. Run it and capture
       the pipeline DAG + data-quality metrics.
 - [ ] **A9. Run the analytics** `sql/analytics_queries.sql` in the SQL editor.
-- [ ] **A10. Build one dashboard** (or an AI/BI Genie room) over the Gold marts so you
-      can show a business view, not just tables.
-- [ ] **A11. Take screenshots** of: the medallion tables in Catalog Explorer, the
-      Lakeflow DAG, one dashboard, and the GenAI enriched table. Drop them in the deck.
+- [ ] **A10. Build one dashboard** (or an AI/BI Genie room) over the Gold marts to
+      show a business view, not just tables.
+- [ ] **A11. Capture views** of: the medallion tables in Catalog Explorer, the
+      Lakeflow DAG, one dashboard, and the GenAI enriched table.
 
 ## Track B — Local laptop demo (optional)
 

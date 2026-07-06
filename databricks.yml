@@ -1,8 +1,8 @@
 # Databricks Asset Bundle (DAB) — Infrastructure-as-Code for the whole lakehouse.
 #
 # One command deploys the notebooks, the Lakeflow pipeline, and a scheduled Workflow
-# job to a Databricks workspace. This is the production/DevOps story an SA should lead
-# with: environments, CI/CD, and reproducible deployments, not clicking in the UI.
+# job to a Databricks workspace. This is the production/DevOps path: environments,
+# CI/CD, and reproducible deployments, not clicking in the UI.
 #
 #   databricks bundle validate            # check the config
 #   databricks bundle deploy -t dev       # deploy to the dev target

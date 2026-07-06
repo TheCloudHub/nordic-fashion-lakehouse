@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # CD (prod) — deploy the Asset Bundle to the prod target on a version tag.
 #
-# SA best practices:
+# Best practices:
 #   • Promotion is explicit and traceable: a semver tag (v1.2.3) is the release
 #     artefact. No accidental prod deploys from branch pushes.
 #   • Environment `prod` should require a human reviewer (Settings → Environments)

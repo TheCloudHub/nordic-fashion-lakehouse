@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # CD (dev) — deploy the Asset Bundle to the dev target on merge to main.
 #
-# SA best practices:
+# Best practices:
 #   • Deploy ≠ run. This registers the bundle (notebooks, Lakeflow pipeline,
 #     scheduled job) in the workspace. The medallion pipeline executes on its
 #     own schedule, or on demand via the "Run pipeline" workflow — NOT on every

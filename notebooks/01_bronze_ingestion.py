@@ -22,8 +22,8 @@ spark.sql("USE SCHEMA bronze")
 
 # MAGIC %md
 # MAGIC ## Reusable Auto Loader ingestion helper
-# MAGIC One function, one pattern, applied to every source — the "reusable pattern"
-# MAGIC behaviour the SA role asks for.
+# MAGIC One function, one pattern, applied to every source — a reusable ingestion
+# MAGIC pattern that keeps Bronze consistent across feeds.
 
 # COMMAND ----------
 
