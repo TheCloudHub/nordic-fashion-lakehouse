@@ -121,7 +121,6 @@ def build_silver(spark: SparkSession, cfg: dict) -> None:
         )
         .withColumn("channel", F.lower(F.trim(F.col("channel"))))
     )
-
     # data-quality expectations (mirrors the DLT @dlt.expect rules)
     valid = (
         F.col("customer_id").isNotNull() & (F.length("customer_id") > 0)

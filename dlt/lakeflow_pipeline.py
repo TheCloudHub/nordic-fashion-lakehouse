@@ -59,7 +59,7 @@ def silver_sales():
         F.col("quantity").cast("int").alias("quantity"),
         F.col("gross_amount").cast("double").alias("gross_amount"),
         F.col("net_amount").cast("double").alias("net_amount"),
-        F.to_timestamp("transaction_ts").alias("transaction_ts"),
+        F.try_to_timestamp("transaction_ts").alias("transaction_ts"),
     ).withColumn("transaction_date", F.to_date("transaction_ts"))
      .withColumn("discount_amount", F.col("gross_amount") - F.col("net_amount")))
     return typed

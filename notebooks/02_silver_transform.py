@@ -36,7 +36,7 @@ typed = (
         F.col("gross_amount").cast(T.DoubleType()).alias("gross_amount"),
         F.col("discount_pct").cast(T.DoubleType()).alias("discount_pct"),
         F.col("net_amount").cast(T.DoubleType()).alias("net_amount"),
-        F.to_timestamp("transaction_ts").alias("transaction_ts"),
+        F.try_to_timestamp("transaction_ts").alias("transaction_ts"),
     )
 )
 
