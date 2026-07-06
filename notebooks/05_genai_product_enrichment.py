@@ -24,31 +24,50 @@ spark.sql("USE CATALOG nordic_fashion")
 # MAGIC ## Path A — Native `ai_query` (recommended on Databricks)
 # MAGIC Batch LLM inference over a Delta table with a single SQL function. Structured
 # MAGIC output via `responseFormat` keeps results schema-valid for downstream joins.
+# MAGIC
+# MAGIC `ai_query` requires a **single top-level field** in `responseFormat`, so the
+# MAGIC five attributes are nested under one `attributes` struct. This path is wrapped
+# MAGIC so that if no Foundation Model endpoint is available (e.g. trial workspace) the
+# MAGIC job degrades gracefully to the deterministic Path B below instead of failing.
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE nordic_fashion.gold_dim_product_enriched AS
-# MAGIC SELECT
-# MAGIC   p.*,
-# MAGIC   ai_query(
-# MAGIC     'databricks-meta-llama-3-3-70b-instruct',
-# MAGIC     CONCAT(
-# MAGIC       'Extract fashion attributes as JSON with keys ',
-# MAGIC       '{fit, care, occasion, style_keywords[], marketing_blurb}. ',
-# MAGIC       'Product: ', p.style_name, '. Category: ', p.category,
-# MAGIC       '. Material: ', p.material, '. Description: ', p.description
-# MAGIC     ),
-# MAGIC     responseFormat => 'STRUCT<fit:STRING, care:STRING, occasion:STRING, style_keywords:ARRAY<STRING>, marketing_blurb:STRING>'
-# MAGIC   ) AS ai_attributes
-# MAGIC FROM nordic_fashion.silver_products p;
+ai_query_ok = False
+try:
+    spark.sql(
+        """
+        CREATE OR REPLACE TABLE nordic_fashion.gold_dim_product_enriched AS
+        SELECT
+          p.*,
+          ai_query(
+            'databricks-meta-llama-3-3-70b-instruct',
+            CONCAT(
+              'Extract fashion attributes as JSON with keys ',
+              '{fit, care, occasion, style_keywords[], marketing_blurb}. ',
+              'Product: ', p.style_name, '. Category: ', p.category,
+              '. Material: ', p.material, '. Description: ', p.description
+            ),
+            responseFormat => 'STRUCT<attributes:STRUCT<fit:STRING, care:STRING, occasion:STRING, style_keywords:ARRAY<STRING>, marketing_blurb:STRING>>'
+          ) AS ai_attributes
+        FROM nordic_fashion.silver_products p
+        """
+    )
+    ai_query_ok = True
+    print("ai_query enrichment succeeded — gold_dim_product_enriched written via Foundation Model.")
+except Exception as error:  # noqa: BLE001 - degrade to the portable path, never fail the job
+    print(
+        "ai_query unavailable ("
+        f"{type(error).__name__}); falling back to the deterministic Path B. "
+        f"Detail: {str(error)[:200]}"
+    )
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Path B — Portable fallback (deterministic, no endpoint needed)
 # MAGIC Same *shape* of output using rules, so the enrichment stage runs anywhere
-# MAGIC (local demo, Free Edition without model serving). Swap for `ai_query` in prod.
+# MAGIC (local demo, Free Edition without model serving). Runs only when Path A's
+# MAGIC `ai_query` endpoint was not available.
 
 # COMMAND ----------
 
@@ -89,8 +108,11 @@ enriched = (spark.table("nordic_fashion.silver_products")
     .withColumn("ai_attributes",
                 enrich("style_name", "category", "material", "description")))
 
-enriched.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable("nordic_fashion.gold_dim_product_enriched")
-display(enriched.select("product_id", "style_name", "ai_attributes").limit(10))
+if not ai_query_ok:
+    enriched.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable("nordic_fashion.gold_dim_product_enriched")
+    display(enriched.select("product_id", "style_name", "ai_attributes").limit(10))
+else:
+    print("Path A already produced gold_dim_product_enriched; skipping deterministic fallback.")
 
 # COMMAND ----------
 
