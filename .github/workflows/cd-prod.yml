@@ -1,14 +1,14 @@
-# CD Prod — Agentic prod deploy on a version tag (e.g. v1.0.0).
+# ─────────────────────────────────────────────────────────────────────────────
+# CD (prod) — deploy the Asset Bundle to the prod target on a version tag.
 #
-# Steps:
-#   1. Manual approval gate via the "prod" GitHub environment
-#   2. Deploy bundle to prod and run the medallion job
-#   3. AI release note — agent summarises what changed (diff vs prev tag)
-#      and what business impact to expect, posted to job summary
-#
-# Requires manual approval via the "prod" GitHub environment (configure in repo Settings).
-
-name: CD — Agentic Deploy Prod
+# SA best practices:
+#   • Promotion is explicit and traceable: a semver tag (v1.2.3) is the release
+#     artefact. No accidental prod deploys from branch pushes.
+#   • Environment `prod` should require a human reviewer (Settings → Environments)
+#     — this is the change-control gate.
+#   • Deploy first; running the pipeline in prod is a separate, guarded step.
+# ─────────────────────────────────────────────────────────────────────────────
+name: CD · prod
 
 on:
   push:
@@ -17,76 +17,30 @@ on:
 
 permissions:
   contents: read
-  models: read
+
+concurrency:
+  group: cd-prod
+  cancel-in-progress: false
 
 jobs:
-  deploy-prod:
-    name: Deploy to prod + AI release note
+  deploy:
+    name: Deploy bundle → prod
     runs-on: ubuntu-latest
-    environment: prod
-
+    timeout-minutes: 20
+    environment: prod        # add required reviewers in repo Settings → Environments
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
-      - name: Deploy bundle to prod
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      - name: Deploy to prod
         run: databricks bundle deploy -t prod
 
-      - name: Run medallion job (prod) — wait for completion
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-        run: databricks bundle run medallion_job -t prod
-
-      # ── Agentic release note ─────────────────────────────────────────────
-      - name: Get diff from previous tag
-        id: diff
+      - name: Summarize release
         run: |
-          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          if [ -n "$PREV" ]; then
-            CHANGES=$(git diff "$PREV"...HEAD --stat -- notebooks/ dlt/ config/ sql/)
-          else
-            CHANGES="Initial release — full project."
-          fi
-          echo "changes<<EOF" >> $GITHUB_OUTPUT
-          echo "$CHANGES"     >> $GITHUB_OUTPUT
-          echo "EOF"          >> $GITHUB_OUTPUT
-
-      - name: AI release note (Gemini)
-        continue-on-error: true   # release note is a value-add, not a deploy gate
-        id: release-note
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-3.5-flash
-        run: |
-          export GEMINI_SYSTEM="You are a technical release manager for a Databricks data platform. Write a concise release note in Markdown for engineers and business stakeholders: what changed, why it matters in business terms, operational notes. Under 250 words."
-          export GEMINI_PROMPT="Release: ${{ github.ref_name }}
-
-          Files changed since last release:
-          ${{ steps.diff.outputs.changes }}
-
-          Write the release note."
-          NOTE=$(python3 .github/scripts/gemini_generate.py)
-          {
-            echo "note<<GEMINI_EOF"
-            echo "$NOTE"
-            echo "GEMINI_EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Post release note to job summary
-        run: |
-          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
-          # Release ${{ github.ref_name }} — Nordic Fashion Lakehouse
-
-          ${{ steps.release-note.outputs.note }}
-
-          ---
-          *Release note by Gemini 3.5 Flash · ${{ github.sha }}*
-          EOF
+          echo "# 🚀 Release ${{ github.ref_name }} deployed to prod" >> "$GITHUB_STEP_SUMMARY"
+          databricks bundle summary -t prod >> "$GITHUB_STEP_SUMMARY" 2>&1 || true

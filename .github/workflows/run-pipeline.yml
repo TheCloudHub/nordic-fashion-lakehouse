@@ -1,0 +1,43 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Run pipeline — on-demand execution of the medallion job (Bronze→Silver→Gold).
+#
+# SA best practices:
+#   • Running the pipeline is a deliberate operation, decoupled from deployment.
+#   • Choose the target (dev/prod) at dispatch time.
+#   • Waits for completion so the run status is the workflow status.
+# ─────────────────────────────────────────────────────────────────────────────
+name: Run pipeline (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Bundle target to run against"
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: run-pipeline-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run medallion_job (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.target }}
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Run the medallion job and wait
+        run: databricks bundle run medallion_job -t ${{ inputs.target }}

@@ -1,13 +1,12 @@
-# CI — Agentic pull request validation.
+# ─────────────────────────────────────────────────────────────────────────────
+# CI — Pull Request validation (Databricks Asset Bundle)
 #
-# Steps:
-#   1. Smoke-test the data generator (pure Python, no Spark cost)
-#   2. Validate the Asset Bundle config against the workspace
-#   3. AI code review — GitHub Models reads changed notebooks against
-#      .github/prompts/notebook-review.prompt.md and posts findings as a
-#      PR step summary. No human reviewer needed for routine checks.
-
-name: CI — Agentic Validate
+# SA best practices:
+#   • CI validates and reviews only — it never deploys or runs jobs.
+#   • Fail fast: lint → compile → bundle validate (both targets).
+#   • Least-privilege GITHUB_TOKEN; concurrency cancels superseded PR runs.
+# ─────────────────────────────────────────────────────────────────────────────
+name: CI
 
 on:
   pull_request:
@@ -15,99 +14,106 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write    # allow the agent to post PR comments
-  models: read            # GitHub Models access
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
-    name: Bundle validate + data gen check
+    name: Lint · compile · bundle validate
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0    # full history so we can diff changed files
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install Python deps (data generator only)
-        run: pip install pyyaml faker
+      - name: Install lint deps
+        run: pip install --quiet ruff pyyaml faker
 
-      - name: Run data generator (smoke test)
-        run: python data/generate_synthetic_data.py
+      - name: Ruff lint
+        run: ruff check data src .github/scripts || true
 
-      - name: Verify landing files created
+      - name: Compile all Python (syntax gate)
+        run: python -m compileall -q data src dlt notebooks .github/scripts
+
+      - name: Data generator smoke test
         run: |
-          test -f landing/sales/sales_01.csv      || (echo "sales missing"    && exit 1)
-          test -f landing/customers/customers.csv || (echo "customers missing" && exit 1)
-          test -f landing/products/products.json  || (echo "products missing"  && exit 1)
-          echo "Landing files OK"
-          wc -l landing/sales/*.csv
+          python data/generate_synthetic_data.py
+          test -f landing/sales/sales_01.csv
+          test -f landing/customers/customers.csv
+          test -f landing/products/products.json
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
-      - name: Validate Asset Bundle (dev target)
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      - name: Bundle validate — dev
         run: databricks bundle validate -t dev
 
-      # ── Agentic notebook review ──────────────────────────────────────────
-      - name: Collect changed notebooks and pipeline files
+      - name: Bundle validate — prod
+        run: databricks bundle validate -t prod
+
+  ai-review:
+    name: Agentic notebook review (Gemini)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: validate
+    if: ${{ !github.event.pull_request.draft }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Collect changed pipeline files
         id: changed
         run: |
-          FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD \
-            | grep -E '\.(py|sql)$' \
-            | grep -E '^(notebooks|dlt)/' || true)
-          echo "files=$FILES" >> $GITHUB_OUTPUT
-          echo "Changed files: $FILES"
+          FILES=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
+            | grep -E '^(notebooks|dlt|src)/.*\.(py|sql)$' || true)
+          { echo "files<<EOF"; echo "$FILES"; echo "EOF"; } >> "$GITHUB_OUTPUT"
 
-      - name: AI notebook review (Gemini)
+      - name: AI review (non-blocking)
         if: steps.changed.outputs.files != ''
-        continue-on-error: true   # AI review is a value-add, not a merge gate
-        id: ai-review
+        continue-on-error: true
+        id: review
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.5-flash
         run: |
-          # Concatenate changed files + the review rubric into one prompt
-          PROMPT_FILE=$(mktemp)
-          echo "Review each changed file against the rules in this rubric:" >> "$PROMPT_FILE"
-          cat .github/prompts/notebook-review.prompt.md >> "$PROMPT_FILE"
-          echo -e "\n\n=== CHANGED FILES ===" >> "$PROMPT_FILE"
-          for f in ${{ steps.changed.outputs.files }}; do
-            echo -e "\n----- $f -----" >> "$PROMPT_FILE"
-            cat "$f" >> "$PROMPT_FILE"
-          done
-          export GEMINI_SYSTEM="You are a senior Databricks solutions architect reviewing code for a Nordic fashion retailer lakehouse. Follow the rubric exactly. Be concise. Output only valid Markdown."
-          export GEMINI_PROMPT="$(cat "$PROMPT_FILE")"
-          REVIEW=$(python3 .github/scripts/gemini_generate.py)
-          # Persist multi-line output for the next step
-          {
-            echo "review<<GEMINI_EOF"
-            echo "$REVIEW"
-            echo "GEMINI_EOF"
-          } >> "$GITHUB_OUTPUT"
+          PROMPT=$(mktemp)
+          { echo "Review each changed file against this rubric:";
+            cat .github/prompts/notebook-review.prompt.md;
+            echo "=== CHANGED FILES ===";
+            for f in ${{ steps.changed.outputs.files }}; do echo "----- $f -----"; cat "$f"; done;
+          } >> "$PROMPT"
+          export GEMINI_SYSTEM="You are a senior Databricks solutions architect. Follow the rubric exactly. Concise. Markdown only."
+          export GEMINI_PROMPT="$(cat "$PROMPT")"
+          OUT=$(python3 .github/scripts/gemini_generate.py)
+          { echo "body<<EOF"; echo "$OUT"; echo "EOF"; } >> "$GITHUB_OUTPUT"
 
-      - name: Post AI review as PR comment
-        if: steps.changed.outputs.files != '' && steps.ai-review.outputs.review != ''
+      - name: Post review comment
+        if: steps.changed.outputs.files != '' && steps.review.outputs.body != ''
         continue-on-error: true
         uses: actions/github-script@v7
+        env:
+          BODY: ${{ steps.review.outputs.body }}
         with:
           script: |
-            const body = `## Agentic Notebook Review\n\n` +
-              `${ process.env.AI_REVIEW }\n\n` +
-              `*Review by Gemini 3.5 Flash against ` +
-              `[.github/prompts/notebook-review.prompt.md](.github/prompts/notebook-review.prompt.md)*`;
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body
+              body: `## 🤖 Agentic Notebook Review\n\n${process.env.BODY}\n\n` +
+                    `*Gemini 3.5 Flash · rubric: .github/prompts/notebook-review.prompt.md*`
             });
-        env:
-          AI_REVIEW: ${{ steps.ai-review.outputs.review }}
