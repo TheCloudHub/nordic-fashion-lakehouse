@@ -28,7 +28,7 @@ spark.sql("USE CATALOG nordic_fashion")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE gold.dim_product_enriched AS
+# MAGIC CREATE OR REPLACE TABLE nordic_fashion.gold_dim_product_enriched AS
 # MAGIC SELECT
 # MAGIC   p.*,
 # MAGIC   ai_query(
@@ -41,7 +41,7 @@ spark.sql("USE CATALOG nordic_fashion")
 # MAGIC     ),
 # MAGIC     responseFormat => 'STRUCT<fit:STRING, care:STRING, occasion:STRING, style_keywords:ARRAY<STRING>, marketing_blurb:STRING>'
 # MAGIC   ) AS ai_attributes
-# MAGIC FROM silver.products p;
+# MAGIC FROM nordic_fashion.silver_products p;
 
 # COMMAND ----------
 
@@ -85,11 +85,11 @@ def enrich(style_name, category, material, description):
     return (fit, care, occasion, list(dict.fromkeys(kws)), blurb)
 
 
-enriched = (spark.table("silver.products")
+enriched = (spark.table("nordic_fashion.silver_products")
     .withColumn("ai_attributes",
                 enrich("style_name", "category", "material", "description")))
 
-enriched.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold.dim_product_enriched")
+enriched.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable("nordic_fashion.gold_dim_product_enriched")
 display(enriched.select("product_id", "style_name", "ai_attributes").limit(10))
 
 # COMMAND ----------
