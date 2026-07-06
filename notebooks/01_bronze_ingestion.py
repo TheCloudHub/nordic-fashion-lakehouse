@@ -29,6 +29,12 @@ spark.sql("USE SCHEMA bronze")
 
 from pyspark.sql import functions as F
 
+# Batch id for lineage. On serverless (Spark Connect) reading spark.databricks.job.runId
+# is blocked, so we derive a stable id from the wall-clock time instead.
+from datetime import datetime, timezone
+
+BATCH_ID = "batch_" + datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+
 
 def ingest(source: str, fmt: str, target_table: str, options: dict | None = None):
     """Stream raw files from a landing subfolder into a Bronze Delta table."""
@@ -45,7 +51,7 @@ def ingest(source: str, fmt: str, target_table: str, options: dict | None = None
         reader.load(f"{LANDING}/{source}")
         .withColumn("_ingest_ts", F.current_timestamp())
         .withColumn("_source_file", F.col("_metadata.file_path"))
-        .withColumn("_batch_id", F.lit(spark.conf.get("spark.databricks.job.runId", "manual")))
+        .withColumn("_batch_id", F.lit(BATCH_ID))
     )
 
     (
