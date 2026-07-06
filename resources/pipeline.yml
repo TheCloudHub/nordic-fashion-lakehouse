@@ -11,7 +11,7 @@ resources:
       photon: true
       continuous: false        # triggered; flip to true for streaming SLAs
       libraries:
-        - notebook:
+        - file:
             path: ../dlt/lakeflow_pipeline.py
       configuration:
         pipeline.landing_path: /Volumes/${var.catalog}/bronze/landing

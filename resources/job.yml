@@ -16,14 +16,11 @@ resources:
         timezone_id: Europe/Stockholm
         pause_status: PAUSED                     # unpause in prod
       tasks:
-        - task_key: setup_governance
-          notebook_task:
-            notebook_path: ../notebooks/00_setup_unity_catalog.sql
-            warehouse_id: ${var.catalog}         # placeholder; set a SQL warehouse id
+        # Governance setup (00_setup_unity_catalog.sql) is a one-off admin step —
+        # run it manually in the SQL editor before the first deploy.
+        # The scheduled job only runs the medallion pipeline and GenAI enrichment.
 
         - task_key: run_medallion
-          depends_on:
-            - task_key: setup_governance
           pipeline_task:
             pipeline_id: ${resources.pipelines.medallion_pipeline.id}
 
