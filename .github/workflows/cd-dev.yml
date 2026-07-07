@@ -17,6 +17,7 @@ on:
     paths:
       - "databricks.yml"
       - "resources/**"
+      - "dashboards/**"
       - "notebooks/**"
       - "dlt/**"
       - "config/**"
