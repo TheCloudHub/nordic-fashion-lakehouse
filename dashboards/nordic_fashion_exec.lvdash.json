@@ -23,6 +23,47 @@
         "SELECT category, channel, country, revenue, units, gross_profit, orders, margin_pct\n",
         "FROM nordic_fashion.gold.mart_product_trend"
       ]
+    },
+    {
+      "name": "ds_budget",
+      "displayName": "Spend vs budget",
+      "queryLines": [
+        "SELECT ROUND(SUM(u.usage_quantity * lp.default_unit_price), 2) AS total_spent_usd,\n",
+        "       400.00 AS budget_usd,\n",
+        "       ROUND(SUM(u.usage_quantity * lp.default_unit_price) / 400.00 * 100, 1) AS pct_consumed\n",
+        "FROM system.billing.usage u\n",
+        "LEFT JOIN system.billing.list_prices lp\n",
+        "  ON u.sku_name = lp.sku_name\n",
+        "  AND u.usage_start_time BETWEEN lp.price_start_time AND COALESCE(lp.price_end_time, CURRENT_TIMESTAMP())"
+      ]
+    },
+    {
+      "name": "ds_spend_by_sku",
+      "displayName": "Spend by SKU (14d)",
+      "queryLines": [
+        "SELECT u.sku_name,\n",
+        "       ROUND(SUM(u.usage_quantity * lp.default_unit_price), 2) AS estimated_usd\n",
+        "FROM system.billing.usage u\n",
+        "LEFT JOIN system.billing.list_prices lp\n",
+        "  ON u.sku_name = lp.sku_name\n",
+        "  AND u.usage_start_time BETWEEN lp.price_start_time AND COALESCE(lp.price_end_time, CURRENT_TIMESTAMP())\n",
+        "WHERE DATE(u.usage_start_time) >= CURRENT_DATE() - 14\n",
+        "GROUP BY u.sku_name"
+      ]
+    },
+    {
+      "name": "ds_daily_spend",
+      "displayName": "Daily spend (14d)",
+      "queryLines": [
+        "SELECT DATE(u.usage_start_time) AS day,\n",
+        "       ROUND(SUM(u.usage_quantity * lp.default_unit_price), 2) AS estimated_usd\n",
+        "FROM system.billing.usage u\n",
+        "LEFT JOIN system.billing.list_prices lp\n",
+        "  ON u.sku_name = lp.sku_name\n",
+        "  AND u.usage_start_time BETWEEN lp.price_start_time AND COALESCE(lp.price_end_time, CURRENT_TIMESTAMP())\n",
+        "WHERE DATE(u.usage_start_time) >= CURRENT_DATE() - 14\n",
+        "GROUP BY DATE(u.usage_start_time)"
+      ]
     }
   ],
   "pages": [
@@ -224,6 +265,118 @@
             }
           },
           "position": { "x": 3, "y": 10, "width": 3, "height": 6 }
+        }
+      ]
+    },
+    {
+      "name": "finops",
+      "displayName": "FinOps — Cost Attribution",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_spent",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_budget",
+                  "fields": [
+                    { "name": "total_spent_usd", "expression": "`total_spent_usd`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "total_spent_usd", "displayName": "Total spend (USD)" }
+              }
+            }
+          },
+          "position": { "x": 0, "y": 0, "width": 2, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "kpi_pct",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_budget",
+                  "fields": [
+                    { "name": "pct_consumed", "expression": "`pct_consumed`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "pct_consumed", "displayName": "% of $400 budget" }
+              }
+            }
+          },
+          "position": { "x": 2, "y": 0, "width": 2, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "spend_by_sku",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_spend_by_sku",
+                  "fields": [
+                    { "name": "sku_name", "expression": "`sku_name`" },
+                    { "name": "estimated_usd", "expression": "SUM(`estimated_usd`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": { "fieldName": "estimated_usd", "scale": { "type": "quantitative" }, "displayName": "Estimated USD" },
+                "y": { "fieldName": "sku_name", "scale": { "type": "categorical" }, "displayName": "SKU" }
+              },
+              "frame": { "title": "Spend by SKU (last 14 days)", "showTitle": true }
+            }
+          },
+          "position": { "x": 0, "y": 4, "width": 3, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "daily_spend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_daily_spend",
+                  "fields": [
+                    { "name": "day", "expression": "`day`" },
+                    { "name": "estimated_usd", "expression": "SUM(`estimated_usd`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": { "fieldName": "day", "scale": { "type": "temporal" }, "displayName": "Day" },
+                "y": { "fieldName": "estimated_usd", "scale": { "type": "quantitative" }, "displayName": "Estimated USD" }
+              },
+              "frame": { "title": "Daily spend trend (last 14 days)", "showTitle": true }
+            }
+          },
+          "position": { "x": 3, "y": 4, "width": 3, "height": 6 }
         }
       ]
     }
