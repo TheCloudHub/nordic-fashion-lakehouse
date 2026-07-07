@@ -76,11 +76,11 @@
             "name": "kpi_revenue",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_channel",
                   "fields": [
-                    { "name": "total_revenue", "expression": "SUM(`revenue`)" }
+                    { "name": "sum(revenue)", "expression": "SUM(`revenue`)" }
                   ],
                   "disaggregated": false
                 }
@@ -90,8 +90,9 @@
               "version": 2,
               "widgetType": "counter",
               "encodings": {
-                "value": { "fieldName": "total_revenue", "displayName": "Total revenue (SEK)" }
-              }
+                "value": { "fieldName": "sum(revenue)", "displayName": "Total revenue (SEK)" }
+              },
+              "frame": { "showTitle": true, "title": "Total revenue" }
             }
           },
           "position": { "x": 0, "y": 0, "width": 2, "height": 4 }
@@ -101,11 +102,11 @@
             "name": "kpi_orders",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_channel",
                   "fields": [
-                    { "name": "total_orders", "expression": "SUM(`orders`)" }
+                    { "name": "sum(orders)", "expression": "SUM(`orders`)" }
                   ],
                   "disaggregated": false
                 }
@@ -115,8 +116,9 @@
               "version": 2,
               "widgetType": "counter",
               "encodings": {
-                "value": { "fieldName": "total_orders", "displayName": "Total orders" }
-              }
+                "value": { "fieldName": "sum(orders)", "displayName": "Total orders" }
+              },
+              "frame": { "showTitle": true, "title": "Total orders" }
             }
           },
           "position": { "x": 2, "y": 0, "width": 2, "height": 4 }
@@ -126,11 +128,11 @@
             "name": "kpi_customers",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_segment",
                   "fields": [
-                    { "name": "total_customers", "expression": "SUM(`customers`)" }
+                    { "name": "sum(customers)", "expression": "SUM(`customers`)" }
                   ],
                   "disaggregated": false
                 }
@@ -140,8 +142,9 @@
               "version": 2,
               "widgetType": "counter",
               "encodings": {
-                "value": { "fieldName": "total_customers", "displayName": "Customers" }
-              }
+                "value": { "fieldName": "sum(customers)", "displayName": "Customers" }
+              },
+              "frame": { "showTitle": true, "title": "Customers" }
             }
           },
           "position": { "x": 4, "y": 0, "width": 2, "height": 4 }
@@ -151,12 +154,12 @@
             "name": "revenue_by_channel",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_channel",
                   "fields": [
                     { "name": "channel", "expression": "`channel`" },
-                    { "name": "revenue", "expression": "SUM(`revenue`)" }
+                    { "name": "sum(revenue)", "expression": "SUM(`revenue`)" }
                   ],
                   "disaggregated": false
                 }
@@ -167,9 +170,9 @@
               "widgetType": "bar",
               "encodings": {
                 "x": { "fieldName": "channel", "scale": { "type": "categorical" }, "displayName": "Channel" },
-                "y": { "fieldName": "revenue", "scale": { "type": "quantitative" }, "displayName": "Revenue" }
+                "y": { "fieldName": "sum(revenue)", "scale": { "type": "quantitative" }, "displayName": "Revenue" }
               },
-              "frame": { "title": "Revenue by channel", "showTitle": true }
+              "frame": { "showTitle": true, "title": "Revenue by channel" }
             }
           },
           "position": { "x": 0, "y": 4, "width": 3, "height": 6 }
@@ -179,12 +182,12 @@
             "name": "revenue_share",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_channel",
                   "fields": [
                     { "name": "channel", "expression": "`channel`" },
-                    { "name": "revenue", "expression": "SUM(`revenue`)" }
+                    { "name": "sum(revenue)", "expression": "SUM(`revenue`)" }
                   ],
                   "disaggregated": false
                 }
@@ -194,10 +197,10 @@
               "version": 3,
               "widgetType": "pie",
               "encodings": {
-                "angle": { "fieldName": "revenue", "scale": { "type": "quantitative" }, "displayName": "Revenue" },
+                "angle": { "fieldName": "sum(revenue)", "scale": { "type": "quantitative" }, "displayName": "Revenue" },
                 "color": { "fieldName": "channel", "scale": { "type": "categorical" }, "displayName": "Channel" }
               },
-              "frame": { "title": "Revenue share by channel", "showTitle": true }
+              "frame": { "showTitle": true, "title": "Revenue share by channel" }
             }
           },
           "position": { "x": 3, "y": 4, "width": 3, "height": 6 }
@@ -207,12 +210,12 @@
             "name": "revenue_by_category",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_product",
                   "fields": [
                     { "name": "category", "expression": "`category`" },
-                    { "name": "revenue", "expression": "SUM(`revenue`)" }
+                    { "name": "sum(revenue)", "expression": "SUM(`revenue`)" }
                   ],
                   "disaggregated": false
                 }
@@ -223,9 +226,9 @@
               "widgetType": "bar",
               "encodings": {
                 "x": { "fieldName": "category", "scale": { "type": "categorical" }, "displayName": "Category" },
-                "y": { "fieldName": "revenue", "scale": { "type": "quantitative" }, "displayName": "Revenue" }
+                "y": { "fieldName": "sum(revenue)", "scale": { "type": "quantitative" }, "displayName": "Revenue" }
               },
-              "frame": { "title": "Revenue by product category", "showTitle": true }
+              "frame": { "showTitle": true, "title": "Revenue by product category" }
             }
           },
           "position": { "x": 0, "y": 10, "width": 3, "height": 6 }
@@ -235,7 +238,7 @@
             "name": "ltv_by_segment",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_segment",
                   "fields": [
@@ -261,7 +264,7 @@
                   { "fieldName": "avg_order_value", "displayName": "Avg order value" }
                 ]
               },
-              "frame": { "title": "Customer lifetime value by segment", "showTitle": true }
+              "frame": { "showTitle": true, "title": "Customer lifetime value by segment" }
             }
           },
           "position": { "x": 3, "y": 10, "width": 3, "height": 6 }
@@ -277,13 +280,13 @@
             "name": "kpi_spent",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_budget",
                   "fields": [
-                    { "name": "total_spent_usd", "expression": "`total_spent_usd`" }
+                    { "name": "sum(total_spent_usd)", "expression": "SUM(`total_spent_usd`)" }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -291,8 +294,9 @@
               "version": 2,
               "widgetType": "counter",
               "encodings": {
-                "value": { "fieldName": "total_spent_usd", "displayName": "Total spend (USD)" }
-              }
+                "value": { "fieldName": "sum(total_spent_usd)", "displayName": "Total spend (USD)" }
+              },
+              "frame": { "showTitle": true, "title": "Total spend" }
             }
           },
           "position": { "x": 0, "y": 0, "width": 2, "height": 4 }
@@ -302,13 +306,13 @@
             "name": "kpi_pct",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_budget",
                   "fields": [
-                    { "name": "pct_consumed", "expression": "`pct_consumed`" }
+                    { "name": "sum(pct_consumed)", "expression": "SUM(`pct_consumed`)" }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -316,8 +320,9 @@
               "version": 2,
               "widgetType": "counter",
               "encodings": {
-                "value": { "fieldName": "pct_consumed", "displayName": "% of $400 budget" }
-              }
+                "value": { "fieldName": "sum(pct_consumed)", "displayName": "% of $400 budget" }
+              },
+              "frame": { "showTitle": true, "title": "Budget consumed" }
             }
           },
           "position": { "x": 2, "y": 0, "width": 2, "height": 4 }
@@ -327,12 +332,12 @@
             "name": "spend_by_sku",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_spend_by_sku",
                   "fields": [
                     { "name": "sku_name", "expression": "`sku_name`" },
-                    { "name": "estimated_usd", "expression": "SUM(`estimated_usd`)" }
+                    { "name": "sum(estimated_usd)", "expression": "SUM(`estimated_usd`)" }
                   ],
                   "disaggregated": false
                 }
@@ -342,10 +347,10 @@
               "version": 3,
               "widgetType": "bar",
               "encodings": {
-                "x": { "fieldName": "estimated_usd", "scale": { "type": "quantitative" }, "displayName": "Estimated USD" },
+                "x": { "fieldName": "sum(estimated_usd)", "scale": { "type": "quantitative" }, "displayName": "Estimated USD" },
                 "y": { "fieldName": "sku_name", "scale": { "type": "categorical" }, "displayName": "SKU" }
               },
-              "frame": { "title": "Spend by SKU (last 14 days)", "showTitle": true }
+              "frame": { "showTitle": true, "title": "Spend by SKU (last 14 days)" }
             }
           },
           "position": { "x": 0, "y": 4, "width": 3, "height": 6 }
@@ -355,12 +360,12 @@
             "name": "daily_spend",
             "queries": [
               {
-                "name": "main",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_daily_spend",
                   "fields": [
                     { "name": "day", "expression": "`day`" },
-                    { "name": "estimated_usd", "expression": "SUM(`estimated_usd`)" }
+                    { "name": "sum(estimated_usd)", "expression": "SUM(`estimated_usd`)" }
                   ],
                   "disaggregated": false
                 }
@@ -371,9 +376,9 @@
               "widgetType": "line",
               "encodings": {
                 "x": { "fieldName": "day", "scale": { "type": "temporal" }, "displayName": "Day" },
-                "y": { "fieldName": "estimated_usd", "scale": { "type": "quantitative" }, "displayName": "Estimated USD" }
+                "y": { "fieldName": "sum(estimated_usd)", "scale": { "type": "quantitative" }, "displayName": "Estimated USD" }
               },
-              "frame": { "title": "Daily spend trend (last 14 days)", "showTitle": true }
+              "frame": { "showTitle": true, "title": "Daily spend trend (last 14 days)" }
             }
           },
           "position": { "x": 3, "y": 4, "width": 3, "height": 6 }

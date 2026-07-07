@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Publish · dashboard — publish the deployed AI/BI dashboard so viewers see it.
+#
+# `bundle deploy` only registers the dashboard DRAFT. A published version is what
+# non-editors (and the shared link) actually render. Publishing is a deliberate,
+# separate step from deploy — same deploy != run principle applied to BI.
+#
+#   Manual: Actions → "Publish · dashboard" → choose target (dev/prod).
+# ─────────────────────────────────────────────────────────────────────────────
+name: Publish · dashboard
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bundle target whose dashboard to publish
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-dashboard-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish AI/BI dashboard → ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.target }}
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Resolve dashboard id from bundle state
+        id: dash
+        run: |
+          set -euo pipefail
+          ID=$(databricks bundle summary -t "${{ inputs.target }}" -o json \
+                | jq -r '.resources.dashboards.executive_overview.id')
+          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+            echo "::error::Dashboard not found in bundle state for target ${{ inputs.target }}. Deploy it first (cd-dev / cd-prod)."
+            exit 1
+          fi
+          echo "Resolved dashboard id: $ID"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: Publish dashboard
+        env:
+          WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+        run: |
+          set -euo pipefail
+          databricks api post "/api/2.0/lakeview/dashboards/${{ steps.dash.outputs.id }}/published" \
+            --json "{\"warehouse_id\":\"${WAREHOUSE_ID}\",\"embed_credentials\":true}"
+          echo "Published dashboard ${{ steps.dash.outputs.id }} for target ${{ inputs.target }}."
+
+      - name: Summary
+        run: |
+          {
+            echo "### Dashboard published ✅"
+            echo ""
+            echo "- Target: \`${{ inputs.target }}\`"
+            echo "- Dashboard id: \`${{ steps.dash.outputs.id }}\`"
+            echo "- View: \`${DATABRICKS_HOST}/dashboardsv3/${{ steps.dash.outputs.id }}/published\`"
+          } >> "$GITHUB_STEP_SUMMARY"
