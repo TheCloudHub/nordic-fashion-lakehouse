@@ -20,6 +20,9 @@ variables:
   pipeline_schema:
     description: Schema the medallion pipeline publishes into (isolates dev vs prod)
     default: nordic_fashion
+  warehouse_id:
+    description: SQL warehouse that backs the AI/BI dashboard
+    default: 519286e641139571
   notifications_email:
     description: Where job failure alerts go
     default: rajankit749@gmail.com

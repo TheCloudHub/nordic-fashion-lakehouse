@@ -103,7 +103,10 @@ dbx/
 ├── databricks.yml                  # Asset Bundle: one-command IaC deploy to the portal
 ├── resources/
 │   ├── pipeline.yml                # Lakeflow pipeline resource
-│   └── job.yml                     # scheduled Workflow (governance -> pipeline -> GenAI)
+│   ├── job.yml                     # scheduled Workflow (governance -> pipeline -> GenAI)
+│   └── dashboard.yml               # AI/BI (Lakeview) dashboard resource
+├── dashboards/
+│   └── nordic_fashion_exec.lvdash.json  # executive dashboard defined as code
 ├── config/
 │   └── pipeline_config.yaml        # single source of truth for paths/catalog/thresholds
 ├── data/
@@ -154,8 +157,8 @@ tables and `spark.readStream.format("cloudFiles")` (Auto Loader) for the batch r
 
 ### 5.1 Or deploy the whole thing as IaC (Asset Bundle)
 
-The production/DevOps path — notebooks, Lakeflow pipeline, and a scheduled Workflow
-deployed together, per environment:
+The production/DevOps path — notebooks, Lakeflow pipeline, a scheduled Workflow, and
+an AI/BI dashboard deployed together, per environment:
 
 ```bash
 databricks bundle validate

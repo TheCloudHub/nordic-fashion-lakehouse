@@ -1,0 +1,231 @@
+{
+  "datasets": [
+    {
+      "name": "ds_channel",
+      "displayName": "Channel performance",
+      "queryLines": [
+        "SELECT channel, orders, revenue, avg_order_value, avg_discount, revenue_share_pct\n",
+        "FROM nordic_fashion.gold.mart_channel_performance"
+      ]
+    },
+    {
+      "name": "ds_segment",
+      "displayName": "Customer LTV by segment",
+      "queryLines": [
+        "SELECT segment, customers, total_revenue, avg_clv, avg_order_value\n",
+        "FROM nordic_fashion.gold.mart_customer_ltv"
+      ]
+    },
+    {
+      "name": "ds_product",
+      "displayName": "Product trend",
+      "queryLines": [
+        "SELECT category, channel, country, revenue, units, gross_profit, orders, margin_pct\n",
+        "FROM nordic_fashion.gold.mart_product_trend"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Executive Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_revenue",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_channel",
+                  "fields": [
+                    { "name": "total_revenue", "expression": "SUM(`revenue`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "total_revenue", "displayName": "Total revenue (SEK)" }
+              }
+            }
+          },
+          "position": { "x": 0, "y": 0, "width": 2, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "kpi_orders",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_channel",
+                  "fields": [
+                    { "name": "total_orders", "expression": "SUM(`orders`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "total_orders", "displayName": "Total orders" }
+              }
+            }
+          },
+          "position": { "x": 2, "y": 0, "width": 2, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "kpi_customers",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_segment",
+                  "fields": [
+                    { "name": "total_customers", "expression": "SUM(`customers`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "total_customers", "displayName": "Customers" }
+              }
+            }
+          },
+          "position": { "x": 4, "y": 0, "width": 2, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_channel",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_channel",
+                  "fields": [
+                    { "name": "channel", "expression": "`channel`" },
+                    { "name": "revenue", "expression": "SUM(`revenue`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": { "fieldName": "channel", "scale": { "type": "categorical" }, "displayName": "Channel" },
+                "y": { "fieldName": "revenue", "scale": { "type": "quantitative" }, "displayName": "Revenue" }
+              },
+              "frame": { "title": "Revenue by channel", "showTitle": true }
+            }
+          },
+          "position": { "x": 0, "y": 4, "width": 3, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "revenue_share",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_channel",
+                  "fields": [
+                    { "name": "channel", "expression": "`channel`" },
+                    { "name": "revenue", "expression": "SUM(`revenue`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": { "fieldName": "revenue", "scale": { "type": "quantitative" }, "displayName": "Revenue" },
+                "color": { "fieldName": "channel", "scale": { "type": "categorical" }, "displayName": "Channel" }
+              },
+              "frame": { "title": "Revenue share by channel", "showTitle": true }
+            }
+          },
+          "position": { "x": 3, "y": 4, "width": 3, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_category",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_product",
+                  "fields": [
+                    { "name": "category", "expression": "`category`" },
+                    { "name": "revenue", "expression": "SUM(`revenue`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": { "fieldName": "category", "scale": { "type": "categorical" }, "displayName": "Category" },
+                "y": { "fieldName": "revenue", "scale": { "type": "quantitative" }, "displayName": "Revenue" }
+              },
+              "frame": { "title": "Revenue by product category", "showTitle": true }
+            }
+          },
+          "position": { "x": 0, "y": 10, "width": 3, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "ltv_by_segment",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_segment",
+                  "fields": [
+                    { "name": "segment", "expression": "`segment`" },
+                    { "name": "customers", "expression": "`customers`" },
+                    { "name": "total_revenue", "expression": "`total_revenue`" },
+                    { "name": "avg_clv", "expression": "`avg_clv`" },
+                    { "name": "avg_order_value", "expression": "`avg_order_value`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  { "fieldName": "segment", "displayName": "Segment" },
+                  { "fieldName": "customers", "displayName": "Customers" },
+                  { "fieldName": "total_revenue", "displayName": "Total revenue" },
+                  { "fieldName": "avg_clv", "displayName": "Avg CLV" },
+                  { "fieldName": "avg_order_value", "displayName": "Avg order value" }
+                ]
+              },
+              "frame": { "title": "Customer lifetime value by segment", "showTitle": true }
+            }
+          },
+          "position": { "x": 3, "y": 10, "width": 3, "height": 6 }
+        }
+      ]
+    }
+  ]
+}

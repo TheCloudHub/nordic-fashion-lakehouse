@@ -1,0 +1,9 @@
+# AI/BI (Lakeview) dashboard resource — deployed as code via the Asset Bundle.
+# Registered on `bundle deploy`; refreshes read from the SQL warehouse below.
+
+resources:
+  dashboards:
+    executive_overview:
+      display_name: "Nordic Fashion — Executive Overview [${bundle.target}]"
+      file_path: ../dashboards/nordic_fashion_exec.lvdash.json
+      warehouse_id: ${var.warehouse_id}
