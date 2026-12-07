@@ -32,6 +32,12 @@ searchable attributes.
 
 ## 2. Architecture
 
+![Animated Nordic Fashion Lakehouse architecture on Databricks: a data generator writes source files to a Unity Catalog landing Volume; Auto Loader feeds Bronze, Silver with quality rules, and Gold; a SQL warehouse serves an AI/BI dashboard to business users; a Workflow job runs the Lakeflow pipeline and a GenAI enrichment notebook that calls a Foundation Model, with failure email; GitHub Actions validates pull requests with a Gemini review and deploys the Asset Bundle to the workspace, and manual workflows run the job and publish the dashboard](docs/architecture.gif)
+
+Animated walkthrough of six flows: medallion run, scheduled job, dashboard, pull request, deploy, and run and publish. Static version: [`docs/architecture.png`](docs/architecture.png). Source: [`docs/architecture.html`](docs/architecture.html) (self-contained; download it and open it in a browser to pick a flow or select any component for its configuration).
+
+The deployed view above shows what the Asset Bundle ships. The diagram below is the target data-flow, including consumption options (Genie, forecasting, Vector Search) that the bundle does not deploy yet.
+
 ```mermaid
 flowchart LR
     subgraph SRC[Source systems]
@@ -107,6 +113,10 @@ dbx/
 │   └── dashboard.yml               # AI/BI (Lakeview) dashboard resource
 ├── dashboards/
 │   └── nordic_fashion_exec.lvdash.json  # executive dashboard defined as code
+├── docs/
+│   ├── architecture.html           # interactive architecture diagram (open in a browser)
+│   ├── architecture.gif            # animated walkthrough embedded above
+│   └── architecture.png            # static fallback
 ├── config/
 │   └── pipeline_config.yaml        # single source of truth for paths/catalog/thresholds
 ├── data/

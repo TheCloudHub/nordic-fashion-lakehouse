@@ -5,12 +5,17 @@
 #   • CI validates and reviews only — it never deploys or runs jobs.
 #   • Fail fast: lint → compile → bundle validate (both targets).
 #   • Least-privilege GITHUB_TOKEN; concurrency cancels superseded PR runs.
+#   • Docs-only pull requests (docs/**, *.md) skip CI: nothing in them can
+#     affect the bundle, and the Databricks calls need a live workspace token.
 # ─────────────────────────────────────────────────────────────────────────────
 name: CI
 
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
 
 permissions:
   contents: read
