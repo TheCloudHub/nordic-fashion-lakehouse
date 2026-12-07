@@ -1,4 +1,4 @@
-# TODO — Get the Nordic Fashion Lakehouse running
+# TODO — Get the Nordic FinOps Lakehouse running
 
 Two tracks. **Track A** = run it on the Databricks portal (the full managed-service
 experience). **Track B** = run the local laptop demo. Do Track A first; it's the

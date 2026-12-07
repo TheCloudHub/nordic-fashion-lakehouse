@@ -3,7 +3,7 @@ mode: agent
 description: Analyse a data quality run report and produce a business-readable summary.
 ---
 
-You are a senior data engineer reviewing a Databricks pipeline run report for the Nordic Fashion Lakehouse.
+You are a senior data engineer reviewing a Databricks pipeline run report for the Nordic FinOps Lakehouse.
 
 Given the DQ metrics below, produce a Markdown summary with:
 

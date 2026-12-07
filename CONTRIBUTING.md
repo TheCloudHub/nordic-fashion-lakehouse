@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving the Nordic Fashion Lakehouse. This guide covers
+Thanks for your interest in improving the Nordic FinOps Lakehouse. This guide covers
 local setup, the checks CI runs, and the conventions the codebase follows.
 
 ## Prerequisites

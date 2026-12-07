@@ -1,4 +1,4 @@
-# Copilot instructions for the Nordic Fashion Lakehouse project.
+# Copilot instructions for the Nordic FinOps Lakehouse project.
 # Copilot reads this for context when reviewing code and suggesting changes.
 
 ## Project
