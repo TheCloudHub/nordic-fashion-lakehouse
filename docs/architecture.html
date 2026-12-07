@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nordic Fashion Lakehouse architecture</title>
+<title>Nordic FinOps Lakehouse architecture</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -93,7 +93,7 @@ a{color:var(--deploy)}
 <symbol id="i-meta" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#0467DF" d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></g></symbol>
 </defs></svg>
 <header class="band"><div class="wrap">
-  <h1>Nordic Fashion Lakehouse on Databricks: production architecture</h1>
+  <h1>Nordic FinOps Lakehouse on Databricks: production architecture</h1>
   <p class="lede">A medallion lakehouse for a Nordic omnichannel fashion retailer: Auto Loader into Bronze, Silver and Gold under Unity Catalog, a GenAI product-enrichment step, an AI/BI dashboard, and GitHub Actions deploying it all as a Databricks Asset Bundle. Pick a flow to watch it travel through the system, or select any component for its configuration.</p>
   <div class="controls" role="toolbar" aria-label="Flows">
     <span id="flowbtns" style="display:contents"></span>
@@ -214,7 +214,7 @@ const NODES = [
   ['fm','meta',1180,340,'Foundation Model','Llama 3.3 70B','The databricks-meta-llama-3-3-70b-instruct serving endpoint, called through ai_query. Output is a struct of fit, care, occasion, style_keywords and marketing_blurb.'],
   ['billing','metrics',1400,340,'Billing tables','system.billing','system.billing.usage joined to list_prices. sql/finops_cost_attribution.sql and the dashboard’s FinOps page use it to attribute DBU spend to the medallion job and the SQL warehouse.'],
   ['dev','user',100,640,'Developer','branch + PR','Works on branches and opens pull requests into main. A semver tag promotes a release to prod.'],
-  ['repo','github',300,640,'GitHub repo','main + tags','TheCloudHub/nordic-fashion-lakehouse. Pull requests run CI; merges to main deploy dev; vX.Y.Z tags deploy prod. Environments dev and prod hold the Databricks secrets.'],
+  ['repo','github',300,640,'GitHub repo','main + tags','TheCloudHub/nordic-finops-lakehouse. Pull requests run CI; merges to main deploy dev; vX.Y.Z tags deploy prod. Environments dev and prod hold the Databricks secrets.'],
   ['ci','actions',520,640,'CI workflow','validate + review','On pull requests to main: Ruff (advisory), compileall, the data generator smoke test, bundle validate for dev and prod, and the Gemini notebook review. It never deploys or runs jobs.'],
   ['gemini','gemini',740,640,'Gemini 3.5 Flash','PR review','Google Gemini API, called from .github/scripts/gemini_generate.py with the rubric in .github/prompts/notebook-review.prompt.md. Non-blocking: any error prints a notice and exits 0.'],
   ['cd','actions',960,640,'CD workflows','dev + prod','CD · dev deploys on pushes to main that touch the bundle, resources, dashboards, notebooks, dlt or config. CD · prod deploys on vX.Y.Z tags. Concurrency groups stop two deploys running at once, and deploy never runs the pipeline.'],

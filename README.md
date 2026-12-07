@@ -1,4 +1,4 @@
-# Nordic Fashion Lakehouse — Medallion Architecture on Databricks
+# Nordic FinOps Lakehouse — Medallion Architecture on Databricks
 
 > A reference lakehouse for a Nordic omnichannel fashion retailer, built on the
 > **Bronze → Silver → Gold** medallion pattern with Delta Lake, Unity Catalog
@@ -32,7 +32,7 @@ searchable attributes.
 
 ## 2. Architecture
 
-![Animated Nordic Fashion Lakehouse architecture on Databricks: a data generator writes source files to a Unity Catalog landing Volume; Auto Loader feeds Bronze, Silver with quality rules, and Gold; a SQL warehouse serves an AI/BI dashboard to business users; a Workflow job runs the Lakeflow pipeline and a GenAI enrichment notebook that calls a Foundation Model, with failure email; GitHub Actions validates pull requests with a Gemini review and deploys the Asset Bundle to the workspace, and manual workflows run the job and publish the dashboard](docs/architecture.gif)
+![Animated Nordic FinOps Lakehouse architecture on Databricks: a data generator writes source files to a Unity Catalog landing Volume; Auto Loader feeds Bronze, Silver with quality rules, and Gold; a SQL warehouse serves an AI/BI dashboard to business users; a Workflow job runs the Lakeflow pipeline and a GenAI enrichment notebook that calls a Foundation Model, with failure email; GitHub Actions validates pull requests with a Gemini review and deploys the Asset Bundle to the workspace, and manual workflows run the job and publish the dashboard](docs/architecture.gif)
 
 Animated walkthrough of six flows: medallion run, scheduled job, dashboard, pull request, deploy, and run and publish. Static version: [`docs/architecture.png`](docs/architecture.png). Source: [`docs/architecture.html`](docs/architecture.html) (self-contained; download it and open it in a browser to pick a flow or select any component for its configuration).
 
