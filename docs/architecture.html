@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nordic Fashion Lakehouse architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a solutions architect's production diagram: precise, calm, every label true to the bundle and workflows.
+   IDEA: the medallion lakehouse brought to life, with data and deploy packets travelling the real paths.
+   PICTURE: one wide diagram with the Databricks workspace, Unity Catalog, consumers and GitHub delivery boundaries.
+   COLOUR and TYPE: white canvas (night: deep slate), one colour per flow; Inter.
+   LAYOUT: title, flow picker, diagram, then narration beside component details, then review notes. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1217);--panel:light-dark(#f6f8fa,#151b23);--ink:light-dark(#16191f,#e6e9ee);
+  --muted:light-dark(#5f6b7a,#9aa5b4);--line:light-dark(#c9d1d9,#3a4452);--edge:light-dark(#8b96a5,#6b7686);
+  --dbx:#ff3621;--uc:light-dark(#1b3139,#9fb3bd);--gh:light-dark(#57606a,#8b949e);--saas:light-dark(#7d8590,#7d8590);
+  --medallion:#ed7100;--job:#8c4fff;--bi:#01a88d;--pr:#e7157b;--deploy:#2088ff;--manual:#dd344c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1500px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 8px;text-wrap:balance;font-weight:700;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 12px}
+.lede{color:var(--muted);max-width:70ch;margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px}
+.controls button{font:inherit;font-size:14px;font-weight:500;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.controls button[aria-pressed=true]{border-color:var(--c,var(--ink));box-shadow:inset 0 0 0 1px var(--c,var(--ink))}
+.controls button:focus-visible,.node:focus-visible{outline:2px solid var(--deploy);outline-offset:2px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.spacer{flex:1}
+.fig{margin:16px 0 0;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:1100px;height:auto}
+figcaption{font-size:13px;color:var(--muted);padding:10px 16px;border-top:1px solid var(--line)}
+.grp{fill:none;stroke-width:1.5}
+.grp-label{font-size:13px;font-weight:600;fill:var(--ink)}
+.n{font-size:12.5px;font-weight:600;fill:var(--ink);text-anchor:middle}
+.s{font-size:11px;fill:var(--muted);text-anchor:middle}
+.node{cursor:pointer;transition:opacity .3s}
+.node .hit{fill:transparent;stroke:transparent}
+.node:hover .hit,.node.sel .hit{fill:light-dark(rgba(32,136,255,.06),rgba(32,136,255,.12));stroke:var(--deploy)}
+.node.idle use{opacity:.45}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.6;transition:opacity .3s,stroke .3s}
+.edge.dashed{stroke-dasharray:5 4}
+.el{font-size:11px;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;transition:opacity .3s}
+svg.focus .edge:not(.on),svg.focus .el:not(.on){opacity:.12}
+svg.focus .node:not(.on){opacity:.25}
+.edge.on{stroke:var(--c);stroke-width:2.4;stroke-dasharray:7 6;animation:march .9s linear infinite}
+.edge.now{stroke-width:3.4}
+.el.on{fill:var(--ink);font-weight:500}
+@keyframes march{to{stroke-dashoffset:-13}}
+.packet{fill:var(--c);filter:drop-shadow(0 0 6px var(--c))}
+.below{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel)}
+ol.steps{margin:0;padding-left:22px}
+ol.steps li{padding:5px 0;color:var(--muted);transition:color .2s}
+ol.steps li.now{color:var(--ink);font-weight:500}
+ol.steps li.now::marker{color:var(--c);font-weight:700}
+#detail h3{margin:0 0 2px;font-size:17px}
+#detail .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+#detail p{margin:0}
+.hint{color:var(--muted);font-size:14px}
+.notes{margin:0;padding-left:20px}
+.notes li{margin:8px 0}
+.notes b{font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.swatch{width:26px;height:0;border-top:2px solid var(--edge)}
+.swatch.dashed{border-top-style:dashed}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+a{color:var(--deploy)}
+@media(max-width:900px){.below{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.edge.on{animation:none}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-user" viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M6.025 44c.499-9.915 8.37-17.822 17.975-17.822 3.248 0 6.43.914 9.205 2.644 5.149 3.211 8.448 8.961 8.769 15.178zm8.167-30.122c0-5.446 4.4-9.878 9.809-9.878 5.407 0 9.806 4.432 9.806 9.878 0 5.447-4.399 9.879-9.806 9.879-5.409 0-9.809-4.432-9.809-9.879m20.071 13.247a19.4 19.4 0 0 0-5.565-2.354 11.89 11.89 0 0 0 7.109-10.893C35.807 7.329 30.51 2 24.001 2c-6.512 0-11.809 5.329-11.809 11.878 0 4.877 2.938 9.072 7.125 10.9C10.545 26.981 4 35.2 4 45a1 1 0 0 0 1 1h38a1 1 0 0 0 1-1c0-7.281-3.731-14.13-9.737-17.875"/></symbol>
+<symbol id="i-users" viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M28.639 9.286c0-2.915 2.413-5.286 5.38-5.286s5.378 2.371 5.378 5.286-2.412 5.286-5.378 5.286-5.38-2.371-5.38-5.286m11.524 7.048a11.7 11.7 0 0 0-2.035-1.001c1.97-1.31 3.269-3.531 3.269-6.047 0-4.017-3.31-7.286-7.378-7.286-4.069 0-7.38 3.269-7.38 7.286 0 2.51 1.293 4.728 3.256 6.039a11.9 11.9 0 0 0-3.546 2.1l1.303 1.518A9.77 9.77 0 0 1 34 16.572c1.802 0 3.569.505 5.109 1.461 2.74 1.702 4.538 4.692 4.844 7.967H34v2h11a1 1 0 0 0 1-1c0-4.343-2.236-8.43-5.837-10.666M8.639 9.286C8.639 6.371 11.052 4 14.019 4s5.378 2.371 5.378 5.286-2.412 5.286-5.378 5.286-5.38-2.371-5.38-5.286M14 26H4.046C4.53 20.717 8.81 16.572 14 16.572c1.802 0 3.569.505 5.109 1.461.432.269.849.575 1.24.91l1.303-1.517a11.71 11.71 0 0 0-3.524-2.093c1.97-1.31 3.269-3.531 3.269-6.047 0-4.017-3.31-7.286-7.378-7.286-4.069 0-7.38 3.269-7.38 7.286 0 2.515 1.298 4.737 3.268 6.046C5.302 17.071 2 21.638 2 27a1 1 0 0 0 1 1h11zm.046 18c.484-5.283 4.764-9.428 9.954-9.428 1.802 0 3.569.505 5.109 1.461 2.74 1.702 4.538 4.692 4.844 7.967zm4.593-16.714c0-2.915 2.413-5.286 5.38-5.286s5.378 2.371 5.378 5.286-2.412 5.286-5.378 5.286-5.38-2.371-5.38-5.286m11.524 7.048a11.7 11.7 0 0 0-2.035-1.001c1.97-1.31 3.269-3.531 3.269-6.047 0-4.017-3.31-7.286-7.378-7.286-4.069 0-7.38 3.269-7.38 7.286 0 2.515 1.298 4.737 3.268 6.046C15.302 35.071 12 39.638 12 45a1 1 0 0 0 1 1h22a1 1 0 0 0 1-1c0-4.343-2.236-8.43-5.837-10.666"/></symbol>
+<symbol id="i-folders" viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M46 14v29a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1v-2.998h2V42h33V15h-1.996v-2H45a1 1 0 0 1 1 1M4 36h34.001V14H4zM14.586 6l2.708 2.708a1 1 0 0 0 .707.293h20V12H4V6zm25.415 2.001a1 1 0 0 0-1-1H18.415l-2.708-2.708A1 1 0 0 0 15 4H3a1 1 0 0 0-1 1v32a1 1 0 0 0 1 1h36.001a1 1 0 0 0 1-1z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M23.972 38.445c-6.145-1.255-10.083-5.808-11.707-13.537-.658-3.128-.817-6.178-.792-8.613l23.62 10.902c-1.884 6.338-5.613 10.123-11.12 11.248m0-27.875c2.29 1.759 6.18 3.757 12.467 4.482.096 2.634.006 6.273-.787 9.976-.015.069-.033.133-.048.202L13.06 14.824c5.368-.853 8.82-2.647 10.912-4.254m13.521 2.58c-6.938-.646-10.828-2.872-12.87-4.626a1 1 0 0 0-1.302 0c-2.043 1.754-5.934 3.98-12.873 4.627a1 1 0 0 0-.906.94c-.152 2.738-.142 6.908.766 11.229 1.822 8.67 6.355 13.76 13.476 15.126a.9.9 0 0 0 .376 0c7.083-1.36 11.608-6.406 13.45-15 .927-4.335.941-8.567.79-11.354a1 1 0 0 0-.907-.941m-13.52 29.973C5.476 39.937 6.75 15.938 7.192 11.156c10.51-.56 15.057-4.332 16.78-6.4 1.721 2.068 6.268 5.84 16.778 6.4.443 4.782 1.716 28.78-16.779 31.968m18.672-33.065a1 1 0 0 0-.956-.863C28.03 8.714 24.905 2.626 24.88 2.574a1 1 0 0 0-.9-.574h-.009c-.382 0-.733.222-.9.566-.03.06-3.156 6.148-16.814 6.63a1 1 0 0 0-.956.863c-.043.313-4.045 31.35 18.51 35.066a1 1 0 0 0 .325 0c22.554-3.715 18.552-34.753 18.51-35.066"/></symbol>
+<symbol id="i-metrics" viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M10.398 16.623c.687 0 1.245.557 1.245 1.244a1.246 1.246 0 0 1-2.489 0c0-.687.558-1.245 1.244-1.245m13.856-5.405c.686 0 1.245.559 1.245 1.245a1.246 1.246 0 0 1-2.49 0c0-.686.559-1.244 1.245-1.244M38.219 5.8a1.246 1.246 0 0 1 0 2.49 1.247 1.247 0 0 1-1.245-1.245c0-.687.559-1.245 1.245-1.245M10.398 21.11a3.25 3.25 0 0 0 3.245-3.244c0-.047-.012-.09-.014-.137l8.156-3.187a3.23 3.23 0 0 0 2.469 1.165 3.25 3.25 0 0 0 3.245-3.245c0-.11-.022-.215-.033-.322l8.227-3.085a3.23 3.23 0 0 0 2.526 1.234 3.25 3.25 0 0 0 3.245-3.245A3.25 3.25 0 0 0 38.219 3.8a3.25 3.25 0 0 0-3.245 3.245c0 .046.012.09.014.138l-8.329 3.123a3.22 3.22 0 0 0-2.405-1.087 3.25 3.25 0 0 0-3.245 3.245c0 .077.018.15.023.226l-8.107 3.167a3.23 3.23 0 0 0-2.527-1.234 3.25 3.25 0 0 0-3.244 3.245 3.247 3.247 0 0 0 3.244 3.244M6.999 26.04h7.046l-.045 15H6.978zM21 41.04h7v-21h-7zm14 0h7v-26h-7zm9 0v-27a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v27h-3v-22a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v22h-3l.048-15.998a1 1 0 0 0-1-1.003H6a1 1 0 0 0-1 .999l-.022 16.001H3v2h43v-2z"/></symbol>
+<symbol id="i-email" viewBox="0 0 48 48"><path fill="currentColor" fill-rule="evenodd" d="M31.482 23.533 44 13.225v20.74zm-13.394 1.294L24 29.695l5.911-4.868L42.358 35.2H5.642zm-1.57-1.294L4 33.965v-20.74zM24 27.104 5.66 12h36.68zM2 10.646v25.907c0 .357.29.647.646.647h42.707c.358 0 .647-.29.647-.647V10.646a.646.646 0 0 0-.647-.646H2.646a.646.646 0 0 0-.646.646"/></symbol>
+<symbol id="i-python" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#3776AB" d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></g></symbol>
+<symbol id="i-databricks" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#FF3621" d="M.95 14.184L12 20.403l9.919-5.55v2.21L12 22.662l-10.484-5.96-.565.308v.77L12 24l11.05-6.218v-4.317l-.515-.309L12 19.118l-9.867-5.653v-2.21L12 16.805l11.05-6.218V6.32l-.515-.308L12 11.974 2.647 6.681 12 1.388l7.76 4.368.668-.411v-.566L12 0 .95 6.27v.72L12 13.207l9.919-5.55v2.26L12 15.52 1.516 9.56l-.565.308Z"/></g></symbol>
+<symbol id="i-delta" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#003366" d="M24 13.455h-.689l-.288-.739h-1.2l-.289.739h-.644l1.233-2.96h.666zm-1.16-1.233l-.411-1.044-.411 1.044zm-4.315 1.233h.66v-2.438h.995v-.51h-2.644v.51h.989zm-3.826 0h1.927v-.511H15.36v-2.438h-.661zm-3.282-2.438h1.416v-.51h-2.077v2.948h2.121v-.511h-1.46v-.766h1.25v-.511h-1.25zm-4.981 2.438h1.038c1.072 0 1.71-.555 1.71-1.472 0-.916-.638-1.471-1.71-1.471H6.436zm.655-2.438h.383c.694 0 1.044.344 1.044.96 0 .617-.344.961-1.044.961h-.383zm-2.277 2.155a.15.15 0 0 1 .15.15.15.15 0 0 1-.15.15.15.15 0 0 1-.15-.15.15.15 0 0 1 .15-.15m0 .277a.13.13 0 0 0 .134-.127c0-.073-.056-.128-.134-.128a.126.126 0 0 0-.127.128c0 .072.055.127.127.127m-.033-.039H4.76v-.177h.067c.038 0 .055.016.055.05 0 .033-.022.044-.044.05l.055.077h-.028l-.05-.077h-.033zm0-.1h.028c.022 0 .05 0 .05-.027 0-.022-.022-.028-.039-.028h-.039zM0 13.85h4.626l-2.31-.978zm.172-.395l2.144-1.033 2.143 1.033-2.143-3.304Z"/></g></symbol>
+<symbol id="i-github" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#181717" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></g></symbol>
+<symbol id="i-actions" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#2088FF" d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/></g></symbol>
+<symbol id="i-gemini" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#8E75B2" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></g></symbol>
+<symbol id="i-meta" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="10" fill="#fff" stroke="#d5dbdb" stroke-width="2"/><g transform="translate(14 14) scale(1.5)"><path fill="#0467DF" d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></g></symbol>
+</defs></svg>
+<header class="band"><div class="wrap">
+  <h1>Nordic Fashion Lakehouse on Databricks: production architecture</h1>
+  <p class="lede">A medallion lakehouse for a Nordic omnichannel fashion retailer: Auto Loader into Bronze, Silver and Gold under Unity Catalog, a GenAI product-enrichment step, an AI/BI dashboard, and GitHub Actions deploying it all as a Databricks Asset Bundle. Pick a flow to watch it travel through the system, or select any component for its configuration.</p>
+  <div class="controls" role="toolbar" aria-label="Flows">
+    <span id="flowbtns" style="display:contents"></span>
+    <span class="spacer"></span>
+    <button id="pause" type="button" aria-pressed="false">Pause</button>
+  </div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <figure class="fig">
+    <svg id="dia" viewBox="0 44 1720 746" role="img" aria-label="Architecture: a data generator writes source files to a Unity Catalog landing Volume; Auto Loader feeds Bronze, Silver with quality rules, and Gold; a SQL warehouse serves an AI/BI dashboard to business users; a Workflow job runs the Lakeflow pipeline and a GenAI enrichment notebook that calls a Foundation Model; GitHub Actions validates pull requests with a Gemini review and deploys the Asset Bundle to the Databricks workspace.">
+      <defs id="markers"></defs>
+      <!-- Boundaries -->
+      <rect class="grp" x="210" y="70" width="1310" height="400" style="stroke:var(--dbx)"/>
+      <use href="#i-databricks" x="210" y="70" width="32" height="32"/>
+      <text class="grp-label" x="252" y="92">Databricks workspace · dev and prod bundle targets</text>
+      <rect class="grp" x="238" y="112" width="842" height="150" rx="10" style="stroke:var(--uc)" stroke-dasharray="6 4"/>
+      <text class="grp-label" x="266" y="132">Unity Catalog · nordic_fashion</text>
+      <rect class="grp" x="1560" y="96" width="150" height="170" rx="10" style="stroke:var(--saas)" stroke-dasharray="6 4"/>
+      <text class="grp-label" x="1574" y="118">Consumers</text>
+      <rect class="grp" x="20" y="552" width="1280" height="218" rx="10" style="stroke:var(--gh)"/>
+      <use href="#i-github" x="20" y="552" width="26" height="26"/>
+      <text class="grp-label" x="56" y="570">GitHub · delivery</text>
+      <rect class="grp" x="668" y="606" width="144" height="150" rx="10" style="stroke:var(--saas)" stroke-dasharray="6 4"/>
+      <text class="grp-label" x="680" y="626">Third-party</text>
+      <g id="edges"></g>
+      <g id="labels"></g>
+      <g id="nodes"></g>
+      <circle id="packet" class="packet" r="6" cx="-20" cy="-20"/>
+    </svg>
+    <figcaption>Icons: AWS Architecture Icons (resource set) and brand marks from Simple Icons. Dashed lines mark a validate-only or optional path. Configuration is taken from <code>databricks.yml</code>, <code>resources/</code>, <code>dlt/</code>, <code>notebooks/</code> and <code>.github/workflows/</code>.</figcaption>
+  </figure>
+
+  <div class="below">
+    <section class="card" aria-live="polite">
+      <h2 id="flowtitle">Flow</h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+    <section class="card" id="detail">
+      <h2>Component</h2>
+      <p class="hint">Select an icon in the diagram to see how it is configured.</p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:20px">
+    <h2>Review notes</h2>
+    <ol class="notes">
+      <li><b>A long-lived token deploys everything.</b> Every workflow authenticates with <code>DATABRICKS_TOKEN</code>, a personal access token stored as an environment secret. A service principal with OAuth machine-to-machine credentials, or GitHub OIDC federation, would remove the stored secret and scope access per environment.</li>
+      <li><b>Dev and prod share one workspace and one catalog.</b> <code>databricks.yml</code> says this is a trial workspace. Prod is separated only by the <code>nordic_fashion_prod</code> schema and its own bundle root path, so a bad grant or query in dev can still reach prod data.</li>
+      <li><b>The daily schedule is paused.</b> <code>medallion_job</code> carries <code>pause_status: PAUSED</code> with the comment to unpause in prod, so nothing refreshes unless someone starts it from the Run pipeline workflow or the workspace.</li>
+      <li><b>The deployed pipeline is thinner than the notebooks.</b> The notebook path dedupes sales, writes <code>silver.sales_quarantine</code> and keeps customers as SCD Type 2. The Lakeflow pipeline that the bundle deploys drops bad rows with no quarantine table and has no dedupe or SCD2 step, and its Gold layer has one fact and one mart rather than the full star schema.</li>
+      <li><b>Docs drift.</b> The <code>silver_sales</code> comment in <code>dlt/lakeflow_pipeline.py</code> says "deduplicated", but the code never dedupes. The README consumption diagram also lists Genie, forecasting and Vector Search, and none of them is deployed by the bundle, so this page shows only what is.</li>
+      <li><b>CI is softer than it looks.</b> The Ruff step ends in <code>|| true</code>, so lint never fails a pull request, and the Gemini review is non-blocking by design. Only <code>compileall</code>, the generator smoke test and <code>bundle validate</code> can fail the build. Actions are pinned to tags, and the CLI installer to <code>databricks/setup-cli@main</code>, rather than to commit SHAs.</li>
+    </ol>
+  </section>
+
+  <section class="card" style="margin-top:20px">
+    <h2>Legend</h2>
+    <div class="legend" id="legend">
+      <span><i class="swatch"></i>Data, request or deploy path</span>
+      <span><i class="swatch dashed"></i>Validate-only path</span>
+    </div>
+  </section>
+</div></main>
+
+<script>
+{
+const FLOWS = [
+  {id:'medallion', name:'Medallion run', c:'--medallion', steps:[
+    ['gen_landing','The data generator writes deterministic synthetic retail files: sales, customers and stores as CSV, products as JSON. They are uploaded to the landing Volume, bronze.landing.'],
+    ['landing_bronze','Auto Loader (cloudFiles) picks up new files and appends them to the bronze_* streaming tables, adding _ingest_ts and _source_file for lineage.'],
+    ['bronze_silver','The Silver step types, trims and conforms each feed into silver_sales, silver_customers, silver_products and silver_stores.'],
+    ['silver_dq','Expectations check silver_sales: rows with no customer, no timestamp or a channel other than store, web or app are dropped. Rows with an odd amount or quantity are kept and counted.'],
+    ['silver_dq','Rows that passed continue to Gold…',1],
+    ['silver_gold','Gold joins sales to product cost for gold_fact_sales, which adds gross profit, and aggregates gold_mart_channel_performance.']]},
+  {id:'job', name:'Scheduled job', c:'--job', steps:[
+    ['job_pipe','nordic-fashion-medallion-job starts its first task, run_medallion, which updates the Lakeflow pipeline. The schedule is 05:00 Europe/Stockholm and is paused; the manual Run pipeline workflow starts the same job.'],
+    ['pipe_uc','The pipeline runs triggered, not continuous, on serverless Photon compute and refreshes Bronze, Silver and Gold in dependency order.'],
+    ['job_enrich','When that succeeds, the second task, genai_enrichment, runs notebook 05 against the same catalog and schema.'],
+    ['enrich_fm','The notebook calls ai_query with a Foundation Model endpoint to extract fit, care, occasion, style keywords and a marketing blurb from each product description.'],
+    ['enrich_uc','The result is written to gold_dim_product_enriched. If no endpoint is available, a rules-based fallback writes the same columns so the job still finishes.'],
+    ['job_inbox','On a failed run, the job emails the notifications address.']]},
+  {id:'dashboard', name:'Dashboard', c:'--bi', steps:[
+    ['gold_wh','The AI/BI dashboard reads the Gold tables through a SQL warehouse: channel performance, customer lifetime value by segment and product trend.'],
+    ['billing_wh','Its FinOps page reads system.billing.usage and list prices through the same warehouse, for spend by SKU, daily spend and spend against budget.'],
+    ['wh_dash','Query results reach the dashboard, which has two pages: Executive Overview and FinOps — Cost Attribution.'],
+    ['dash_users','Once published, viewers open it with embedded credentials, so they do not need their own access to the underlying tables.']]},
+  {id:'pr', name:'Pull request', c:'--pr', steps:[
+    ['dev_repo','A developer pushes a branch and opens a pull request into main.'],
+    ['repo_ci','The CI workflow starts. It runs Ruff (advisory), compiles the Python, runs the data generator as a smoke test and installs the Databricks CLI.'],
+    ['ci_ws','It runs databricks bundle validate for the dev and prod targets with the workspace secrets. Validation never deploys or runs anything.'],
+    ['ci_gemini','On non-draft pull requests that change notebooks, dlt or src, the changed files and a review rubric go to Gemini 3.5 Flash.'],
+    ['ci_gemini','Gemini returns its review…',1],
+    ['repo_ci','…and the workflow posts it as a comment on the pull request. The review is advisory and never fails the build.',1]]},
+  {id:'deploy', name:'Deploy', c:'--deploy', steps:[
+    ['dev_repo','The pull request is merged to main, or a version tag such as v1.2.3 is pushed.'],
+    ['repo_cd','A merge to main that touches databricks.yml, resources, dashboards, notebooks, dlt or config starts CD · dev. A vX.Y.Z tag starts CD · prod, which runs in the prod environment where required reviewers can gate it.'],
+    ['cd_ws','Both run databricks bundle deploy for their target, registering the job, pipeline, notebooks and dashboard. Deploying does not run the pipeline.']]},
+  {id:'manual', name:'Run and publish', c:'--manual', steps:[
+    ['ops_ws','Run pipeline (manual): a maintainer picks dev or prod, and the workflow runs databricks bundle run medallion_job and waits for it to finish.'],
+    ['ops_ws','Publish · dashboard (manual): the workflow finds the dashboard id in the bundle state and calls the Lakeview publish API with the SQL warehouse and embedded credentials. A deploy only creates the draft.']]}
+];
+
+const NODES = [
+  ['gen','python',100,150,'Data generator','synthetic source files','data/generate_synthetic_data.py writes deterministic fashion-retail data that stands in for POS, e-commerce, inventory, catalog and CRM feeds: sales_*.csv, customers.csv, stores CSV and products.json. The CI smoke test runs it on every pull request.'],
+  ['landing','folders',300,150,'Landing Volume','bronze.landing','Managed Unity Catalog Volume at /Volumes/nordic_fashion/bronze/landing with sales, customers, stores and products folders. It is the Auto Loader source. Created by notebooks/00_setup_unity_catalog.sql, a one-off admin step.'],
+  ['bronze','delta',520,150,'Bronze','raw + lineage','Streaming tables bronze_sales, bronze_customers, bronze_stores and bronze_products, loaded with Auto Loader (cloudFiles). Append-only, full fidelity, with _ingest_ts and _source_file added for lineage and replay.'],
+  ['silver','delta',740,150,'Silver','typed + conformed','silver_sales, silver_customers, silver_products and silver_stores. Casts types, lower-cases channel, derives transaction_date and discount_amount, and formats customer names and emails.'],
+  ['gold','delta',960,150,'Gold','fact + marts','gold_fact_sales (net amount minus unit cost times quantity gives gross profit) and gold_mart_channel_performance (orders, revenue, average order value, revenue share). The notebook path builds the fuller star schema and the product trend and customer LTV marts.'],
+  ['wh','databricks',1180,150,'SQL warehouse','backs the dashboard','The SQL warehouse set by the warehouse_id bundle variable. The dashboard queries Gold and the billing system tables through it, and the publish workflow embeds credentials against it.'],
+  ['dash','databricks',1400,150,'AI/BI dashboard','Executive + FinOps','Nordic Fashion — Executive Overview, deployed as code from dashboards/nordic_fashion_exec.lvdash.json. Pages: Executive Overview (channel performance, customer LTV, product trend) and FinOps — Cost Attribution (spend vs budget, spend by SKU, daily spend).'],
+  ['users','users',1630,150,'Business users','view the dashboard','Merchandising, supply chain, marketing and store operations read the published dashboard.'],
+  ['inbox','email',100,340,'Owner inbox','failure alerts','Receives the job’s on_failure email, sent to the notifications_email bundle variable.'],
+  ['job','databricks',300,340,'Workflow job','daily 05:00 · paused','nordic-fashion-medallion-job. Task run_medallion runs the Lakeflow pipeline; genai_enrichment depends on it. Cron 0 0 5 * * ? in Europe/Stockholm with pause_status PAUSED, queueing enabled, failure email on.'],
+  ['pipe','databricks',520,340,'Lakeflow pipeline','serverless · Photon','nordic-fashion-medallion runs dlt/lakeflow_pipeline.py. Serverless, Photon, triggered (continuous: false). It publishes into the target catalog and schema: nordic_fashion in dev, nordic_fashion_prod in prod. pipeline.landing_path points at the Volume.'],
+  ['dq','shield',740,340,'Quality rules','drop or warn','Lakeflow expectations on silver_sales. expect_or_drop: valid_customer, valid_timestamp, valid_channel. expect (keep and count): reasonable_amount between 0 and 50,000, reasonable_qty between 1 and 50. The notebook path routes bad rows to silver.sales_quarantine instead.'],
+  ['enrich','databricks',960,340,'GenAI enrichment','notebook 05','notebooks/05_genai_product_enrichment.py. Path A runs ai_query over silver_products with a structured responseFormat. Path B is a deterministic fallback used when no model endpoint is available, such as on a trial workspace.'],
+  ['fm','meta',1180,340,'Foundation Model','Llama 3.3 70B','The databricks-meta-llama-3-3-70b-instruct serving endpoint, called through ai_query. Output is a struct of fit, care, occasion, style_keywords and marketing_blurb.'],
+  ['billing','metrics',1400,340,'Billing tables','system.billing','system.billing.usage joined to list_prices. sql/finops_cost_attribution.sql and the dashboard’s FinOps page use it to attribute DBU spend to the medallion job and the SQL warehouse.'],
+  ['dev','user',100,640,'Developer','branch + PR','Works on branches and opens pull requests into main. A semver tag promotes a release to prod.'],
+  ['repo','github',300,640,'GitHub repo','main + tags','TheCloudHub/nordic-fashion-lakehouse. Pull requests run CI; merges to main deploy dev; vX.Y.Z tags deploy prod. Environments dev and prod hold the Databricks secrets.'],
+  ['ci','actions',520,640,'CI workflow','validate + review','On pull requests to main: Ruff (advisory), compileall, the data generator smoke test, bundle validate for dev and prod, and the Gemini notebook review. It never deploys or runs jobs.'],
+  ['gemini','gemini',740,640,'Gemini 3.5 Flash','PR review','Google Gemini API, called from .github/scripts/gemini_generate.py with the rubric in .github/prompts/notebook-review.prompt.md. Non-blocking: any error prints a notice and exits 0.'],
+  ['cd','actions',960,640,'CD workflows','dev + prod','CD · dev deploys on pushes to main that touch the bundle, resources, dashboards, notebooks, dlt or config. CD · prod deploys on vX.Y.Z tags. Concurrency groups stop two deploys running at once, and deploy never runs the pipeline.'],
+  ['ops','actions',1180,640,'Manual workflows','run + publish','Run pipeline (manual) executes medallion_job for dev or prod and waits. Publish · dashboard resolves the dashboard id from bundle state and publishes it through the Lakeview API.']
+];
+
+// [id, path, label, label x, label y, dashed, label anchor]
+const EDGES = [
+  ['gen_landing','M128 178 H270','CSV · JSON',172,170],
+  ['landing_bronze','M328 178 H490','Auto Loader',409,170],
+  ['bronze_silver','M548 178 H710','cleanse',629,170],
+  ['silver_dq','M768 192 H806 V382 H770','rule checks',814,300,0,'start'],
+  ['silver_gold','M768 178 H930','join + aggregate',849,170],
+  ['gold_wh','M988 178 H1150','SQL',1120,170],
+  ['wh_dash','M1208 178 H1370','datasets',1289,170],
+  ['dash_users','M1428 178 H1600','published',1474,170],
+  ['billing_wh','M1372 354 H1290 V192 H1210','DBU spend',1331,346],
+  ['job_pipe','M328 368 H490','run_medallion',409,360],
+  ['pipe_uc','M534 338 V264','pipeline update',542,304,0,'start'],
+  ['job_enrich','M272 382 H236 V458 H890 V368 H930','genai_enrichment',570,454],
+  ['enrich_fm','M988 368 H1150','ai_query',1069,360],
+  ['enrich_uc','M974 338 V264','writes enriched dim',982,304,0,'start'],
+  ['job_inbox','M272 354 H130','on failure',170,346],
+  ['dev_repo','M128 668 H270','git push',199,660],
+  ['repo_ci','M328 668 H490','pull request',409,660],
+  ['ci_gemini','M548 668 H710','review prompt',610,660],
+  ['ci_ws','M534 638 V472','bundle validate',542,492,1,'start'],
+  ['repo_cd','M314 638 V520 H948 V636','merge to main · v* tag',640,512],
+  ['cd_ws','M974 638 V472','bundle deploy',982,492,0,'start'],
+  ['ops_ws','M1194 638 V472','bundle run · publish',1202,492,0,'start']
+];
+
+const $ = (s) => document.querySelector(s);
+const svg = $('#dia');
+const cssVar = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Arrowhead markers: one neutral, one per flow colour.
+$('#markers').innerHTML = [['n','var(--edge)'], ...FLOWS.map((f) => [f.id, `var(${f.c})`])]
+  .map(([id, col]) => `<marker id="m-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:${col}"/></marker>`).join('');
+
+const edgeEls = {}, labelEls = {}, nodeEls = {};
+$('#edges').innerHTML = EDGES.map(([id, d, , , , dash]) => `<path class="edge${dash ? ' dashed' : ''}" id="e-${id}" d="${d}" marker-end="url(#m-n)"/>`).join('');
+$('#labels').innerHTML = EDGES.filter((e) => e[2]).map(([id, , label, x, y, , anchor]) => `<text class="el" id="l-${id}" x="${x}" y="${y}" text-anchor="${anchor || 'middle'}">${label}</text>`).join('');
+$('#nodes').innerHTML = NODES.map(([id, icon, cx, top, name, sub, , idle]) =>
+  `<g class="node${idle ? ' idle' : ''}" id="n-${id}" data-id="${id}" tabindex="0" role="button" aria-label="${name}, ${sub}" transform="translate(${cx - 28} ${top})">` +
+  `<rect class="hit" x="-34" y="-8" width="124" height="108" rx="10"/><use href="#i-${icon}" width="56" height="56"/>` +
+  `<text class="n" x="28" y="74">${name}</text><text class="s" x="28" y="90">${sub}</text></g>`).join('');
+EDGES.forEach(([id]) => { edgeEls[id] = $('#e-' + id); labelEls[id] = $('#l-' + id); });
+NODES.forEach(([id]) => { nodeEls[id] = $('#n-' + id); });
+
+// Which nodes each edge touches, for highlighting a flow.
+const ENDS = {gen_landing:['gen','landing'],landing_bronze:['landing','bronze'],bronze_silver:['bronze','silver'],silver_dq:['silver','dq'],silver_gold:['silver','gold'],gold_wh:['gold','wh'],wh_dash:['wh','dash'],dash_users:['dash','users'],billing_wh:['billing','wh'],job_pipe:['job','pipe'],pipe_uc:['pipe','landing','bronze','silver','gold','dq'],job_enrich:['job','enrich'],enrich_fm:['enrich','fm'],enrich_uc:['enrich','gold'],job_inbox:['job','inbox'],dev_repo:['dev','repo'],repo_ci:['repo','ci'],ci_gemini:['ci','gemini'],ci_ws:['ci'],repo_cd:['repo','cd'],cd_ws:['cd','job','pipe','enrich','dash'],ops_ws:['ops','job','pipe','dash']};
+
+// Flow buttons and legend
+$('#flowbtns').innerHTML = FLOWS.map((f) => `<button type="button" data-flow="${f.id}" style="--c:var(${f.c})" aria-pressed="false"><i class="dot"></i>${f.name}</button>`).join('');
+$('#legend').insertAdjacentHTML('beforeend', FLOWS.map((f) => `<span><i class="dot" style="--c:var(${f.c})"></i>${f.name}</span>`).join(''));
+
+const packet = $('#packet');
+let flow = null, idx = 0, stepStart = 0, paused = false, holdUntil = 0, raf = 0;
+
+function setStepHighlight() {
+  Object.values(edgeEls).forEach((e) => e.classList.remove('now'));
+  document.querySelectorAll('#steps li').forEach((li, i) => li.classList.toggle('now', i === idx));
+  const step = flow.steps[idx];
+  if (step) edgeEls[step[0]].classList.add('now');
+}
+
+function selectFlow(id) {
+  flow = FLOWS.find((f) => f.id === id) || FLOWS[0];
+  const col = `var(${flow.c})`;
+  document.documentElement.style.setProperty('--c', cssVar(flow.c));
+  svg.classList.add('focus');
+  const used = new Set([...flow.steps.map((s) => s[0]), ...(flow.also || [])]);
+  const usedNodes = new Set([...used].flatMap((e) => ENDS[e] || []));
+  Object.entries(edgeEls).forEach(([id, el]) => {
+    const on = used.has(id);
+    el.classList.toggle('on', on);
+    el.setAttribute('marker-end', `url(#m-${on ? flow.id : 'n'})`);
+    labelEls[id]?.classList.toggle('on', on);
+  });
+  Object.entries(nodeEls).forEach(([id, el]) => el.classList.toggle('on', usedNodes.has(id)));
+  document.querySelectorAll('#flowbtns button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.flow === flow.id)));
+  $('#flowtitle').textContent = flow.name;
+  $('#steps').style.setProperty('--c', col);
+  $('#steps').innerHTML = flow.steps.map((s) => `<li>${s[1]}</li>`).join('');
+  packet.style.setProperty('--c', col);
+  idx = 0; stepStart = performance.now(); holdUntil = 0;
+  setStepHighlight();
+  if (history.replaceState) history.replaceState(null, '', '#' + flow.id);
+}
+
+function tick(now) {
+  raf = requestAnimationFrame(tick);
+  if (paused || !flow) { stepStart += 16; return; }
+  if (holdUntil) {
+    if (now < holdUntil) return;
+    holdUntil = 0; idx = 0; stepStart = now; setStepHighlight();
+  }
+  const [edgeId, , back] = flow.steps[idx];
+  const path = edgeEls[edgeId];
+  const len = path.getTotalLength();
+  const dur = reduce.matches ? 1400 : Math.max(650, len * 2.4);
+  const p = Math.min(1, (now - stepStart) / dur);
+  const at = path.getPointAtLength((back ? 1 - (reduce.matches ? 1 : p) : (reduce.matches ? 1 : p)) * len);
+  packet.setAttribute('cx', at.x); packet.setAttribute('cy', at.y);
+  if (p >= 1) {
+    idx++; stepStart = now;
+    if (idx >= flow.steps.length) { idx = flow.steps.length - 1; holdUntil = now + 1600; }
+    setStepHighlight();
+  }
+}
+
+function showDetail(id) {
+  const n = NODES.find((x) => x[0] === id);
+  if (!n) return;
+  Object.values(nodeEls).forEach((el) => el.classList.remove('sel'));
+  nodeEls[id].classList.add('sel');
+  const box = $('#detail');
+  box.innerHTML = '<h2>Component</h2><h3></h3><p class="sub"></p><p></p>';
+  box.querySelector('h3').textContent = n[4];
+  box.querySelector('.sub').textContent = n[5];
+  box.querySelectorAll('p')[1].textContent = n[6];
+}
+
+$('#flowbtns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectFlow(b.dataset.flow); });
+$('#pause').addEventListener('click', (e) => {
+  paused = !paused;
+  e.currentTarget.textContent = paused ? 'Play' : 'Pause';
+  e.currentTarget.setAttribute('aria-pressed', String(paused));
+  svg.querySelectorAll('.edge').forEach((el) => { el.style.animationPlayState = paused ? 'paused' : ''; });
+});
+$('#nodes').addEventListener('click', (e) => { const g = e.target.closest('.node'); if (g) showDetail(g.dataset.id); });
+$('#nodes').addEventListener('keydown', (e) => {
+  const g = e.target.closest('.node');
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showDetail(g.dataset.id); }
+});
+addEventListener('hashchange', () => selectFlow(location.hash.slice(1)));
+
+selectFlow(location.hash.slice(1) || 'medallion');
+showDetail('pipe');
+raf = requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
