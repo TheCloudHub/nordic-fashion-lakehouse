@@ -3,7 +3,7 @@ mode: agent
 description: Review a Databricks notebook or pipeline file for medallion architecture quality.
 ---
 
-You are reviewing a Databricks notebook or Lakeflow pipeline file for the Nordic Fashion Lakehouse.
+You are reviewing a Databricks notebook or Lakeflow pipeline file for the Nordic FinOps Lakehouse.
 
 Review the following code against these rules and produce a concise Markdown report with sections **Passed**, **Warnings**, and **Blockers**:
 
